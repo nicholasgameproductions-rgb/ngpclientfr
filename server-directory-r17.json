@@ -1,0 +1,38 @@
+[
+  {
+    "server": "wss://nicholasgp.collegeisfun.site",
+    "name": "NicholasSMP"
+  },
+  {
+    "server": "wss://arch.mc",
+    "name": "ArchMC"
+  },
+  {
+    "server": "wss://top.bagelsmp.com",
+    "name": "BagelSMP"
+  },
+  {
+    "server": "wss://tuff.ws",
+    "name": "TuffNET"
+  },
+  {
+    "server": "wss://mc.voidsent.net",
+    "name": "Voidsent MC"
+  },
+  {
+    "server": "wss://eagler.carrot-craft.org",
+    "name": "CarrotCraft"
+  },
+  {
+    "server": "wss://mc.archyverse.org",
+    "name": "Archyverse"
+  },
+  {
+    "server": "wss://ggsmp.net",
+    "name": "GG SMP"
+  },
+  {
+    "server": "wss://eagler.skeletonmc.com",
+    "name": "SkeletonMC"
+  }
+]
