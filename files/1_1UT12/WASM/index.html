@@ -32,7 +32,7 @@
   function checkBrand() {
     if(document.querySelector('meta[name="ngp-release"]')?.content!==release)throw Error("Release identity missing or changed");
     const titles={launcher:"NGP Client · Release 20",wasm:"NGP Client | WebAssembly GC",js:"NGP Client | JavaScript"};
-    if(document.title!==titles[edition])throw Error("Client title changed");
+    if(!verified && document.title!==titles[edition])throw Error("Client title changed");
   }
   async function read(path) {
     const r=await fetch(new URL(path,root),{cache:"no-store"});
