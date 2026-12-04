@@ -1,14 +1,62 @@
-# NGP Client R20 — graphics and menu update
+# NGP Client — R20
 
-NGP edition directed by nicholasgp. Original upstream attribution and license notices are retained in THIRD-PARTY-NOTICES.txt, linked from the launcher.
+A custom Eaglercraft 1.12.2 client developed and maintained by **nicholasgp** under Nicholas Game Productions.
 
-Settings and music controls hide during play. JS uses native world/screen transitions; WASM uses native mouse-grab state and pointer lock, so other unlocked screens can also show them. Alt+P and Alt+M only work when controls are available. Potato/Balanced use native saved graphics options at startup with normal pixel ratio; Normal restores backed-up affected options. Settings changes require restart. Cinematic is optional real GLSL screen-space post-processing, not world-lighting shaders; it can reduce FPS and is disabled on Potato. Multiplayer skin assets unchanged; credits-only skin has the same face and outfit on both sides in case the model rotates. JS also uses a dedicated credits model.
+## Features
 
-Old generated themes replaced with original game screenshot backgrounds, a minimalist grid and vanilla panorama. WASM theme slots remain fixed. All 99 songs and 189 splashes retained. NicholasSMP uses current server address. Existing worlds DB and namespace unchanged.
+- WebAssembly GC and JavaScript editions.
+- Built-in music player with 99 songs.
+- 184 questionable splash texts.
+- Normal, Balanced and Potato graphics presets.
+- Optional Cinematic GLSL shaders.
+- Custom menu themes and loading screens.
+- Custom LAN relay configuration.
+- NicholasSMP preinstalled.
+- Automatic Minecraft soundtrack management.
 
-Deploy full tree. Only distribute recordings with permission. Actual FPS, world gameplay and credits rendering require in-game testing.
+## Graphics & Music
 
-R20 repair: replaced embedded eagtek startup art in both engines, corrected mislabeled crash header, lengthened creator credits to prevent negative scrolling, removed five aux splashes (184 remaining).
+Graphics and Music are located in the bottom-right corner. Both controls disappear during gameplay because nobody wants buttons covering their screen while fighting.
 
-## R20 dock update
-Graphics is directly above Music; the two panels are mutually exclusive and hidden before the game canvas exists. Wispcraft is not included.
+- **Alt + P** — Graphics settings
+- **Alt + M** — Music player
+
+Potato mode reduces unnecessary graphics settings without destroying your resolution. Changing graphics presets requires restarting the client.
+
+Cinematic shaders are optional. If your computer starts sounding like a Boeing 747, turn them off.
+
+## R20 Changelog
+
+- Fixed outdated release numbers.
+- Improved startup and loading screens.
+- Cleaned up the graphics and music menus.
+- Fixed several broken links.
+- Replaced old menu themes.
+- Improved credits character rendering.
+- Fixed the credits scrolling issue.
+- Corrected the crash-report header.
+- Updated the NicholasSMP connection address.
+- Removed every damn aux reference.
+- Preserved existing worlds and player profiles.
+
+## Known Limitations
+
+Wispcraft and Microsoft account authentication are not currently included. Cinematic shaders use screen-space effects rather than full world lighting. Performance varies depending on your hardware, and some features still require in-game testing.
+
+## Credits & Notices
+
+**NGP edition: nicholasgp**
+
+Original upstream attribution and licensing information can be found in `THIRD-PARTY-NOTICES.txt`.
+
+Only redistribute music and other third-party content with the appropriate permission.
+
+## Deployment
+
+Upload the entire directory structure to your hosting provider. Do not rename or remove random engine files and then wonder why the client won't load.
+
+---
+
+20 revisions later, we're still calling it R20.
+
+**Nicholas Game Productions**
