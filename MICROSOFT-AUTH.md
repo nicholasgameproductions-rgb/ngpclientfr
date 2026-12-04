@@ -11,3 +11,7 @@ To implement genuine Minecraft Java authentication:
 5. Test account cancellation, expired tokens, invalid entitlement, account restrictions and online-mode server login. Enable the UI only after the real end-to-end flow works.
 
 Microsoft documentation: https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-auth-code-flow
+
+## Original bridge reviewed
+
+The supplied original launcher contains a bundled MercuryWorkshop Wispcraft bridge. It implements Microsoft device-code OAuth, Xbox Live/XSTS/Minecraft Services authentication, a Wisp transport and a special Settings server. Its bundled application registration and public proxy are not NGP-owned. The upstream repository at https://github.com/MercuryWorkshop/wispcraft describes the bridge but does not display a redistribution license. NGP does not republish that bundle or reuse its app registration without permission. Obtain authorization and use a trusted proxy before enabling login. The Friends account section links to the original project, not a simulated sign-in.
