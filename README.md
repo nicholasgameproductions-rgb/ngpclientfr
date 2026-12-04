@@ -64,3 +64,7 @@ Upload the entire directory structure to your hosting provider. Do not rename or
 ## NGP content and branding
 
 Original NGP-specific material is reserved to its rights holder. Public access is intended for playing the client, not a general grant to rebrand or redistribute protected NGP contributions. See [NGP-RIGHTS.md](NGP-RIGHTS.md) for scope, permissions and automated-reuse restrictions. Upstream licenses, GitHub's Terms of Service and applicable law remain unaffected.
+
+## Release authenticity
+
+The official R20 launcher checks the release marker, logo and downloaded game-asset package fingerprints. A changed or missing marker or mismatched package shows a persistent warning; unknown origins or unavailable verification show an unverified notice. Gameplay is not intentionally disabled. This is a best-effort client-side integrity check, not DRM, a digital signature or a guarantee against determined modification. No player data is sent by the checker. Authorized mirrors and local copies may be marked unverified. Existing upstream license notices remain applicable.
