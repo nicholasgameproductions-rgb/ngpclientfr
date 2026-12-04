@@ -9,3 +9,6 @@ Old generated themes replaced with original game screenshot backgrounds, a minim
 Deploy full tree. Only distribute recordings with permission. Actual FPS, world gameplay and credits rendering require in-game testing.
 
 R20 repair: replaced embedded eagtek startup art in both engines, corrected mislabeled crash header, lengthened creator credits to prevent negative scrolling, removed five aux splashes (184 remaining).
+
+## R20 dock update
+Graphics is directly above Music; the two panels are mutually exclusive and hidden before the game canvas exists. Wispcraft is not included.
