@@ -7,3 +7,5 @@ Settings and music controls hide during play. JS uses native world/screen transi
 Old generated themes replaced with original game screenshot backgrounds, a minimalist grid and vanilla panorama. WASM theme slots remain fixed. All 99 songs and 189 splashes retained. NicholasSMP uses current server address. Existing worlds DB and namespace unchanged.
 
 Deploy full tree. Only distribute recordings with permission. Actual FPS, world gameplay and credits rendering require in-game testing.
+
+R20 repair: replaced embedded eagtek startup art in both engines, corrected mislabeled crash header, lengthened creator credits to prevent negative scrolling, removed five aux splashes (184 remaining).
