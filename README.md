@@ -1,7 +1,9 @@
-# NGP Client R20 — performance update
+# NGP Client R20 — graphics and menu update
 
-NGP edition directed by nicholasgp; upstream notices retained. Both engines, 99 tracks, 189 splash lines, existing Midnight/Orbital/Monsoon themes. NicholasSMP is preinstalled with its current connection address and display name. The endpoint is still visible to technical users.
+NGP edition directed by nicholasgp. Original upstream attribution and license notices are retained in THIRD-PARTY-NOTICES.txt, linked from the launcher.
 
-Settings: Alt+P or Settings button. Potato caps the engine render pixel ratio at 0.7; Balanced caps it at 1.0. Restart to apply. Visual filters are browser color grading, not world-lighting shaders. Native experimental shaders remain in the modules menu. Custom LAN relays are passed to engine configuration on startup; saved native settings may take precedence. No relay server is bundled. No Wisp or real Microsoft account login added.
+Settings and music controls hide during play. JS uses native world/screen transitions; WASM uses native mouse-grab state and pointer lock, so other unlocked screens can also show them. Alt+P and Alt+M only work when controls are available. Potato/Balanced use native saved graphics options at startup with normal pixel ratio; Normal restores backed-up affected options. Settings changes require restart. Cinematic is optional real GLSL screen-space post-processing, not world-lighting shaders; it can reduce FPS and is disabled on Potato. Multiplayer skin assets unchanged; credits-only skin has the same face and outfit on both sides in case the model rotates. JS also uses a dedicated credits model.
 
-Deploy all files and folders. Only redistribute recordings with permission. Native EPW loader and binary/JS syntax checked; online gameplay, link clicks, shader rendering and relay connectivity not verified.
+Old generated themes replaced with original game screenshot backgrounds, a minimalist grid and vanilla panorama. WASM theme slots remain fixed. All 99 songs and 189 splashes retained. NicholasSMP uses current server address. Existing worlds DB and namespace unchanged.
+
+Deploy full tree. Only distribute recordings with permission. Actual FPS, world gameplay and credits rendering require in-game testing.
