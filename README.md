@@ -41,7 +41,7 @@ Cinematic shaders are optional. If your computer starts sounding like a Boeing 7
 
 ## Known Limitations
 
-Java/Microsoft sign-in is optional via a locally imported third-party bridge; it has not been verified end-to-end. Cinematic shaders use screen-space effects rather than full world lighting. Performance varies depending on your hardware, and some features still require in-game testing.
+Java/Microsoft sign-in is optional via an automatically loaded third-party bridge; it has not been verified end-to-end. Cinematic shaders use screen-space effects rather than full world lighting. Performance varies depending on your hardware, and some features still require in-game testing.
 
 ## Credits & Notices
 
@@ -68,4 +68,4 @@ Original NGP-specific material is reserved to its rights holder. Public access i
 
 ## NGP Connect
 
-Add a username once; Friends scans the built-in server directory and optional custom saved WSS addresses using public Eaglercraft MOTD rosters. Join uses the server where a friend is currently listed. Public status is not verified identity or global presence. Hidden, partial or unavailable rosters mean unknown, not offline. Checks run only while Friends is open every 45 seconds in batches of four (24 servers maximum). No usernames are sent in status requests. The list is local. Java/Microsoft login is an optional JS bridge setup; see [MICROSOFT-AUTH.md](MICROSOFT-AUTH.md).
+Add a username once; Friends scans the built-in server directory and optional custom saved WSS addresses using public Eaglercraft MOTD rosters. Join uses the server where a friend is currently listed. Public status is not verified identity or global presence. Hidden, partial or unavailable rosters mean unknown, not offline. Checks run only while Friends is open every 45 seconds in batches of four (24 servers maximum). No usernames are sent in status requests. The list is local. Java/Microsoft mode in JS automatically loads the integrity-pinned upstream bridge after player consent; see [MICROSOFT-AUTH.md](MICROSOFT-AUTH.md).

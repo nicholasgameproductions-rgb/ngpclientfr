@@ -31,3 +31,5 @@ If something breaks, it's probably my fault. If your computer catches fire, turn
 Maintained by nicholasgp.
 
 Somehow, this shit works.
+
+Optional Java mode uses the original MercuryWorkshop Wispcraft bridge (1.0.0, d7580f8) and its dependencies, retrieved from the upstream distribution and integrity-checked. Project: https://github.com/MercuryWorkshop/wispcraft. Package metadata declares ISC. The default public relay is operated externally; NGP does not control that service or the upstream Microsoft application.
