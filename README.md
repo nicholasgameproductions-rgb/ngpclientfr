@@ -60,3 +60,7 @@ Upload the entire directory structure to your hosting provider. Do not rename or
 20 revisions later, we're still calling it R20.
 
 **Nicholas Game Productions**
+
+## NGP content and branding
+
+Original NGP-specific material is reserved to its rights holder. Public access is intended for playing the client, not a general grant to rebrand or redistribute protected NGP contributions. See [NGP-RIGHTS.md](NGP-RIGHTS.md) for scope, permissions and automated-reuse restrictions. Upstream licenses, GitHub's Terms of Service and applicable law remain unaffected.
