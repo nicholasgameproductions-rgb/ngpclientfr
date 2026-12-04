@@ -1,80 +1,98 @@
-/* NGP R20 — release identity and asset verification. No telemetry. */
+/* NGP R20 signed-only bootstrap; no telemetry. */
 (function () {
   "use strict";
+  const publicKey = "MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEApK0Cso7/WZZCqj6YpFq6aE1/KiiekQfct1mDK23gHFjDY7qNiBDv4lUcIXXk+xro0bYj86gZzR7lhjNp+/92L7HFMXmylwGVmh3xchj7fPbLs8eCDeqt59hb4PHlu3yPfN8UwYemJnuHZTUsN62MVw+g0hapF0+pSiNRpi9w7lIiR9SdiLwVRqwY0FStUA7YQPh9P55uooIuD0wDpGnfSt/G9tSACB9P4mLkieFDt7Z9DgTKaQ8NlSZ4eV38owNhaNzcYXMTUTYsQxQ9DyjWQEPo9xd3oZswCX7ezWZxkdOpP/b51Vl8Qbr0Pggnsl1NyUHEMWcX7H//DIA04gtXFLezaFqaVXayzSSxjG+jc9zxOq4IJ+Lhozt7v4GXSF2R8OJlEq9jCC5EjEvKShWnPqnPYdJsStp3oROgUbl6kDPPhoODDXRrxiAbcHFi27SoCv6n9OXfpx6gTndWvgjj0uN7tz9/XBmJ7CzQIZqOuTSxsX8ejpbE384v3ZCV4k23AgMBAAE=";
+  const script = document.currentScript;
+  const root = new URL(script.dataset.root, location.href);
+  const edition = script.dataset.edition;
   const release = "NGP-R20/nicholasgp";
-  const logoHash = "28e0524b23c99567e593dbfcc12c0817438b3264";
-  const root = new URL(".", document.currentScript.src);
-  const problems = new Set();
-  const unknown = new Set();
-  const expectedOrigin = (location.protocol === "https:" &&
-    ((location.hostname === "nicholasgameproductions-rgb.github.io" && /^\/ngpclientfr(?:\/|$)/.test(location.pathname)) ||
-     (location.hostname === "cdn.jsdelivr.net" && /^\/gh\/nicholasgameproductions-rgb\/ngpclientfr(?:@[^/]+)?\//.test(location.pathname))));
-  let host, message, detail;
-  function report(reason, definite) {
-    (definite ? problems : unknown).add(reason);
-    draw();
-  }
+  const algorithm = {name:"RSASSA-PKCS1-v1_5", hash:"SHA-256"};
+  const bytes = s => Uint8Array.from(atob(s), c=>c.charCodeAt(0));
+  const hex = b => Array.from(new Uint8Array(b), v=>v.toString(16).padStart(2,"0")).join("");
+  const digest = async b => hex(await crypto.subtle.digest("SHA-256",b));
+  const dataImage = s => {if(!s || !s.startsWith("data:image/png;base64,")) throw Error("Brand image missing");return bytes(s.slice(22));};
+  let manifest, failure, notice, verified = false;
   function draw() {
-    if (!problems.size && !unknown.size) return;
-    if (!host) {
-      host = document.createElement("div");
-      host.id = "ngp-release-notice";
-      host.setAttribute("role", "alert");
-      const shadow = host.attachShadow({mode:"closed"});
-      const style = document.createElement("style");
-      style.textContent = ":host{all:initial!important;display:block!important;position:fixed!important;top:0!important;left:0!important;right:0!important;width:100%!important;z-index:2147483647!important;pointer-events:none!important;visibility:visible!important;opacity:1!important;transform:none!important}div{box-sizing:border-box;padding:10px 12px;text-align:center;background:#8e1010;color:#fff;border-bottom:3px solid #ffb4b4;font:800 clamp(17px,2.8vw,30px)/1.15 system-ui,sans-serif;text-shadow:0 1px 2px #000}small{display:block;font:500 12px/1.4 system-ui,sans-serif;margin-top:4px}";
-      const banner = document.createElement("div");
-      message = document.createElement("span");
-      detail = document.createElement("small");
-      banner.append(message, detail);
-      shadow.append(style, banner);
+    if (!failure) return;
+    if (!notice) {
+      notice=document.createElement("div");notice.id="ngp-signed-notice";notice.setAttribute("role","alert");
+      const shadow=notice.attachShadow({mode:"closed"});
+      const style=document.createElement("style");
+      style.textContent=":host{all:initial!important;position:fixed!important;inset:0!important;z-index:2147483647!important;display:grid!important;place-items:center!important;background:#180909!important;color:white!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important}section{max-width:800px;padding:32px;text-align:center;font:16px/1.5 system-ui,sans-serif}h1{font-size:clamp(28px,6vw,58px);line-height:1.1;margin:0 0 18px;color:#ffb1b1}p{overflow-wrap:anywhere}a{color:white}";
+      const section=document.createElement("section"), heading=document.createElement("h1"), reason=document.createElement("p"), link=document.createElement("a");
+      heading.textContent="NOT AN AUTHENTIC NGP RELEASE";
+      reason.textContent=failure;
+      link.href="https://nicholasgameproductions-rgb.github.io/ngpclientfr/";link.textContent="Open the official release";
+      section.append(heading,reason,link);shadow.append(style,section);
     }
-    message.textContent = problems.size ? "NOT AN AUTHENTIC NGP RELEASE" : "UNVERIFIED NGP CLIENT";
-    detail.textContent = (problems.size ? [...problems] : [...unknown]).join(" • ") +
-      " | Official release: nicholasgameproductions-rgb.github.io/ngpclientfr/";
-    host.removeAttribute("style");
-    host.removeAttribute("hidden");
-    const full = document.fullscreenElement;
-    const parent = full && !/^(CANVAS|VIDEO|IFRAME)$/.test(full.tagName) ? full : document.documentElement;
-    if (parent && host.parentNode !== parent) parent.appendChild(host);
+    notice.removeAttribute("style");notice.removeAttribute("hidden");
+    if(notice.parentNode!==document.documentElement)document.documentElement.appendChild(notice);
   }
-  function checkMarker() {
-    const m = document.querySelector('meta[name="ngp-release"]');
-    if (!m || m.content !== release) report("Release branding missing or modified", true);
+  function reject(e) {if(!failure) failure=String(e?.message||e);draw();throw Error(failure);}
+  function checkBrand() {
+    if(document.querySelector('meta[name="ngp-release"]')?.content!==release)throw Error("Release identity missing or changed");
+    const titles={launcher:"NGP Client · Release 20",wasm:"NGP Client | WebAssembly GC",js:"NGP Client | JavaScript"};
+    if(document.title!==titles[edition])throw Error("Client title changed");
   }
-  async function gitHash(buffer) {
-    if (!globalThis.crypto?.subtle) throw new Error("Integrity API unavailable");
-    const bytes = new Uint8Array(buffer);
-    const prefix = new TextEncoder().encode("blob " + bytes.byteLength + "\0");
-    const input = new Uint8Array(prefix.length + bytes.byteLength);
-    input.set(prefix); input.set(bytes, prefix.length);
-    const digest = await crypto.subtle.digest("SHA-1", input);
-    return Array.from(new Uint8Array(digest), x => x.toString(16).padStart(2,"0")).join("");
+  async function read(path) {
+    const r=await fetch(new URL(path,root),{cache:"no-store"});
+    if(!r.ok)throw Error("Cannot retrieve signed file: "+path);
+    return r;
   }
-  async function checkAssets(chunks, expected) {
-    if (!Array.isArray(chunks) || chunks.length !== expected.length) {
-      report("Release package layout changed", true); return;
+  function hashFor(path) {const h=manifest?.files?.[path];if(typeof h!=="string"||!/^[0-9a-f]{64}$/.test(h))throw Error("Unsigned file: "+path);return h;}
+  async function checkFile(path, buffer) {
+    if(await digest(buffer)!==hashFor(path))throw Error("Signature manifest mismatch: "+path);
+  }
+  async function authenticate() {
+    checkBrand();
+    if(!globalThis.crypto?.subtle)throw Error("Secure browser signature verification unavailable");
+    const signed=await (await read("ngp-release.json")).json();
+    if(typeof signed.payload!=="string"||typeof signed.signature!=="string")throw Error("Missing release signature");
+    const key=await crypto.subtle.importKey("spki",bytes(publicKey),algorithm,false,["verify"]);
+    if(!await crypto.subtle.verify(algorithm,key,bytes(signed.signature),new TextEncoder().encode(signed.payload)))throw Error("Invalid release signature");
+    manifest=JSON.parse(signed.payload);
+    if(manifest.schema!==1||manifest.release!==release||manifest.algorithm!=="RSASSA-PKCS1-v1_5/SHA-256")throw Error("Unexpected signed release");
+    await checkFile("logo.png",await (await read("logo.png")).arrayBuffer());
+    await checkFile("favicon.png",await (await read("favicon.png")).arrayBuffer());
+    if(edition!=="launcher") {
+      if(await digest(dataImage(document.querySelector('link[rel="icon"]')?.getAttribute("href")))!==manifest.brand.favicon)throw Error("Embedded icon changed");
+      if(await digest(dataImage(document.querySelector("#ngp-load img")?.getAttribute("src")))!==manifest.brand.startup)throw Error("Embedded startup artwork changed");
+      if(document.querySelector("#ngp-load h1")?.textContent!=="NGP CLIENT / R20")throw Error("Startup branding changed");
     }
-    try {
-      for (let i=0;i<chunks.length;i++) {
-        if (await gitHash(chunks[i]) !== expected[i]) {
-          report("Release package fingerprint changed", true); return;
-        }
-      }
-    } catch (_) { report("Package integrity could not be verified", false); }
+    verified=true;
   }
-  Object.defineProperty(window, "NGP_AUTH", {value:Object.freeze({checkAssets}), configurable:false, writable:false});
-  checkMarker();
-  if (!/^NGP Client\b/.test(document.title)) report("Client title branding changed", true);
-  if (!expectedOrigin) report("Official hosting origin not confirmed", false);
-  (async function () {
-    try {
-      const response = await fetch(new URL("logo.png", root), {cache:"no-cache"});
-      if (response.status === 404 || response.status === 410) return report("Official logo missing", true);
-      if (!response.ok) throw Error("Logo request failed");
-      if (await gitHash(await response.arrayBuffer()) !== logoHash) report("Official logo modified", true);
-    } catch (_) { report("Branding integrity could not be verified", false); }
-  })();
-  document.addEventListener("fullscreenchange", draw);
-  setInterval(function () { checkMarker(); if (host) draw(); }, 1000);
+  let ready;
+  function verify(){return ready||(ready=authenticate().catch(reject));}
+  function loadScript(path) {
+    return new Promise((resolve,rejectLoad)=>{
+      try{
+        const hash=hashFor(path), raw=Uint8Array.from(hash.match(/../g), v=>parseInt(v,16));
+        const el=document.createElement("script");el.src=new URL(path,root).href;el.integrity="sha256-"+btoa(String.fromCharCode(...raw));el.crossOrigin="anonymous";el.async=false;
+        el.onload=resolve;el.onerror=()=>rejectLoad(Error("Unsigned, changed or unavailable script: "+path));
+        document.head.appendChild(el);
+      }catch(e){rejectLoad(e);}
+    });
+  }
+  async function prepare() {
+    try{
+      await verify();
+      if(edition!=="wasm"&&edition!=="js")throw Error("Unknown engine");
+      for(const path of ["settings.js","music.js",edition==="wasm"?"files/1_1UT12/WASM/bootstrap.js":"files/1_1UT13/JS/ngp-r20repair.js"])await loadScript(path);
+    }catch(e){reject(e);}
+  }
+  async function checkAssets(chunks, paths) {
+    try{
+      await verify();
+      const prefix=edition==="wasm"?"files/1_1UT12/WASM/":"files/1_1UT13/JS/";
+      const expected=Object.keys(manifest.files).filter(p=>p.startsWith(prefix)&&/\.(epk|epw)\.\d+$/.test(p)).sort();
+      if(chunks.length!==expected.length||JSON.stringify(paths)!==JSON.stringify(expected))throw Error("Unsigned or incomplete engine package");
+      for(let i=0;i<chunks.length;i++)await checkFile(paths[i],chunks[i]);
+    }catch(e){reject(e);}
+  }
+  Object.defineProperty(window,"NGP_AUTH",{value:Object.freeze({prepare,checkAssets}),writable:false,configurable:false});
+  if(edition==="launcher"){
+    document.addEventListener("DOMContentLoaded",()=>{verify().catch(()=>{});});
+    document.addEventListener("click",e=>{const a=e.target.closest?.("a");if(a&&a.closest(".builds")&&!verified){e.preventDefault();verify().then(()=>location.assign(a.href)).catch(()=>{});}},true);
+  }
+  setInterval(()=>{if(failure)draw();else if(verified){try{checkBrand();}catch(e){try{reject(e);}catch(_){}}}},1500);
 })();
