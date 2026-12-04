@@ -1,6 +1,33 @@
+# THIRD-PARTY NOTICES
 
+Yes, NGP Client uses third-party software. No, I did not invent JavaScript in my bedroom at 3 AM.
 
+NGP Client is a customized edition of Eaglercraft and my custom cracked 26.* client, developed and maintained by nicholasgp under Nicholas Game Productions.
 
+**Things I did not invent:**
+- Minecraft
+- JavaScript
+- WebAssembly
+- The internet
+- Your terrible Wi-Fi
+- Whatever the hell is causing your 12 FPS
 
+**Special thanks to:**
+- The original Eaglercraft developers.
+- The artists behind the music.
+- Everyone who reported bugs instead of just saying "it doesn't work."
+- Kody — enjoy retirement, bro.
+- Maya — for being there.
+- Everyone who somehow survived all 20 revisions.
 
-ik that obama is obama fr
+Original software, assets, music and libraries belong to their respective rights holders and remain subject to their applicable licenses.
+
+NGP Client is not affiliated with Mojang or Microsoft.
+
+If something breaks, it's probably my fault. If your computer catches fire, turn off shaders.
+
+**NGP Client — R20**
+
+Maintained by nicholasgp.
+
+Somehow, this shit works.
