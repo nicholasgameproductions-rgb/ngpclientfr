@@ -65,3 +65,7 @@ Upload the entire directory structure to your hosting provider. Do not rename or
 
 Original NGP-specific material is reserved to its rights holder. Public access is intended for playing the client, not a general grant to rebrand or redistribute protected NGP contributions. See [NGP-RIGHTS.md](NGP-RIGHTS.md) for scope, permissions and automated-reuse restrictions. Upstream licenses, GitHub's Terms of Service and applicable law remain unaffected.
 
+
+## NGP Connect
+
+Open Friends above Graphics, or press Alt+F when the game menu is available. Add, search, edit, favorite and remove Minecraft usernames, and join their manually saved WebSocket servers after confirming a client reload. The list is local to this browser and origin, shared by both editions on the same origin. No live presence, requests, cross-device synchronization or verified account identity yet. Microsoft authentication is not enabled; the account section accurately reports this. See [MICROSOFT-AUTH.md](MICROSOFT-AUTH.md) for the remaining integration requirements.
