@@ -4,7 +4,7 @@ Copyright (c) 2026 nicholasgp / Nicholas Game Productions, to the extent of righ
 
 ## Scope
 
-This notice applies only to original NGP-specific code, artwork, branding, documentation and other contributions for which nicholasgp or Nicholas Game Productions holds the relevant rights. It does not assert ownership of Minecraft, Eaglercraft, Tuff Client, third-party music, libraries, or other upstream material. See THIRD-PARTY-NOTICES.txt and the applicable upstream licenses. Any rights granted by those licenses remain unaffected.
+This notice applies only to original NGP-specific code, artwork, branding, documentation and other contributions for which nicholasgp or Nicholas Game Productions holds the relevant rights. It does not assert ownership of Minecraft, Eaglercraft, third-party music, libraries, or other upstream material. See THIRD-PARTY-NOTICES.txt and the applicable upstream licenses. Any rights granted by those licenses remain unaffected.
 
 ## Permitted use
 
@@ -25,6 +25,6 @@ Public availability is not a general license to reuse the NGP edition. GitHub's 
 
 Permission is not granted to use protected NGP-specific material for automated extraction, AI training, or generation of derivative clients, except where independently authorized by applicable law, platform terms, or an applicable license. This statement is a rights reservation, not a technical access control.
 
-For permissions, contact nicholasgp through https://github.com/nicholasgameproductions-rgb.
+For permissions, contact nicholasgp through nicholasgameproductions@outlook.com, or nicholasgameproductions@gmail.com.
 
 Nothing in this notice limits statutory exceptions, independently created work, or existing third-party license rights.
