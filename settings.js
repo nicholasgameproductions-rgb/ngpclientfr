@@ -4,8 +4,8 @@ let cfg={quality:'native',shader:'off',relays:[]};try{cfg={...cfg,...JSON.parse(
 if(!['native','balanced','potato'].includes(cfg.quality))cfg.quality='native';if(!['off','cinematic'].includes(cfg.shader))cfg.shader='off';if(cfg.quality==='potato')cfg.shader='off';if(!Array.isArray(cfg.relays))cfg.relays=[];
 window.NGP_RENDER_RATIO=v=>Number(v)||1;
 let active=false,exact=false,menu=true,failed='',grab=false,lastAvailable=null;
-window.NGP_SCREEN=(world,pause,playing)=>{exact=true;active=!!world&&!!playing;menu=!world||!!pause;sync()};
-window.NGP_GRAB=v=>{grab=!!v;if(!exact){active=grab;menu=!active;sync()}};
+window.NGP_SCREEN=(world,pause,playing)=>{exact=true;active=!!world&&!!playing;menu=!world||!!pause;window.NGP_PRESENCE_SCREEN?.(world,playing);sync()};
+window.NGP_GRAB=v=>{grab=!!v;if(!exact){active=grab;menu=!active;window.NGP_PRESENCE_SCREEN?.(grab,grab);sync()}};
 window.NGP_MENU_AVAILABLE=()=>menu&&!active&&!document.pointerLockElement&&!!document.querySelector('#game_frame canvas:not([data-ngp-shader])');
 function sync(){const available=window.NGP_MENU_AVAILABLE();const b=document.getElementById('ngp-settings-btn'),p=document.getElementById('ngp-settings-panel');if(b&&p){if(!available)p.hidden=true;b.hidden=!available||!p.hidden||!!window.NGP_MUSIC_OPEN||!!window.NGP_FRIENDS_OPEN;}if(lastAvailable!==available){lastAvailable=available;document.dispatchEvent(new Event('ngp-screen-change'))}}
 window.NGP_SETTINGS_OPEN=()=>{const p=document.getElementById('ngp-settings-panel');return !!p&&!p.hidden};

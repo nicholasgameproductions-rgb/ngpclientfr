@@ -69,3 +69,7 @@ Original NGP-specific material is reserved to its rights holder. Public access i
 ## NGP Connect
 
 Add a username once; Friends scans the built-in server directory and optional custom saved WSS addresses using public Eaglercraft MOTD rosters. Join uses the server where a friend is currently listed. Public status is not verified identity or global presence. Hidden, partial or unavailable rosters mean unknown, not offline. Checks run only while Friends is open every 45 seconds in batches of four (24 servers maximum). No usernames are sent in status requests. The list is local. Both WASM and JS load the integrity-pinned upstream bridge before the engine. Open Wispcraft Settings in Multiplayer to sign in; use `?java=0` to disable it. See [MICROSOFT-AUTH.md](MICROSOFT-AUTH.md).
+
+### Private presence (R20 Connect 7)
+
+Both editions now include opt-in encrypted friend presence, independent of public server player lists. It requires deployment of the included Cloudflare Worker; until configured, existing public roster discovery remains available. Players exchange private invite codes, and enable sharing each session. The client reports a server only when its own game-screen state and a unique recent binary WebSocket connection agree; ambiguous connections are shown as client online, not a guessed server. See [presence/README.md](presence/README.md) for deployment, limitations and privacy.

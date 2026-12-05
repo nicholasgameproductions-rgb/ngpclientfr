@@ -1,0 +1,70 @@
+/* NGP Connect private presence — share only with people you give your invite code. */
+(function(){
+'use strict';
+const KEY='ngp.presence.v2', EP='ngp.presence.endpoint.v1';
+const root=location.pathname.includes('/files/')?'../../../':'./';
+const nativeFetch=window.fetch.bind(window),te=new TextEncoder(),td=new TextDecoder();
+const hex=a=>Array.from(new Uint8Array(a),v=>v.toString(16).padStart(2,'0')).join('');
+const rand=()=>hex(crypto.getRandomValues(new Uint8Array(32)));
+const bytes=s=>Uint8Array.from(s.match(/../g)||[],x=>parseInt(x,16));
+const digest=async s=>hex(await crypto.subtle.digest('SHA-256',te.encode(s)));
+const valid=s=>typeof s==='string'&&/^[0-9a-f]{64}$/.test(s);
+const b64=a=>btoa(Array.from(new Uint8Array(a),x=>String.fromCharCode(x)).join('')).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const un64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+let cfg={},endpoint='',enabled=false,busy=false,lastError='',current=null,world=false,playing=false;
+let results=new Map(),sockets=new Map(),timer=0;
+try{cfg=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(_){}
+function save(){localStorage.setItem(KEY,JSON.stringify(cfg))}
+function normalizeEndpoint(s){const u=new URL(s);if(u.protocol!=='https:'||u.username||u.password||u.search||u.hash||u.pathname!=='/')throw Error('Enter the HTTPS Worker origin.');return u.origin}
+function normalizeServer(s){try{const u=new URL(s);if(u.protocol!=='wss:'||u.username||u.password||u.search||u.hash||u.pathname!=='/'||!u.hostname.includes('.')||u.hostname==='localhost'||u.hostname.endsWith('.local')||/^\d+\.\d+\.\d+\.\d+$/.test(u.hostname))return null;return u.href}catch(_){return null}}
+async function discover(){try{const manual=localStorage.getItem(EP);if(manual){endpoint=normalizeEndpoint(manual);return}const res=await nativeFetch(root+'presence-config.json',{cache:'no-store'});if(res.ok){const c=await res.json();if(c.endpoint)endpoint=normalizeEndpoint(c.endpoint)}}catch(_){}}
+const discovered=discover();
+async function own(){if(!valid(cfg.writer)||!valid(cfg.key)){cfg={writer:rand(),key:rand()};save()}return {id:await digest(cfg.writer),key:cfg.key}}
+function event(){document.dispatchEvent(new Event('ngp-presence-change'))}
+function serverNow(){
+ if(!world||!playing)return null;
+ const candidates=[...sockets.values()].filter(s=>s.open&&s.binary&&Date.now()-s.opened>3000&&Date.now()-s.last<45000&&s.url);
+ const urls=[...new Set(candidates.map(s=>s.url))];
+ return urls.length===1?urls[0]:null;
+}
+// Install after bridge initialization, before either engine. Observe metadata only, never packet contents.
+window.NGP_INSTALL_PRESENCE_SOCKET=function(){
+ if(window.NGP_PRESENCE_SOCKET_INSTALLED)return;
+ window.NGP_PRESENCE_SOCKET_INSTALLED=true;
+ const C=window.WebSocket;
+ try{window.WebSocket=new Proxy(C,{construct(target,args,newTarget){
+  const ws=Reflect.construct(target,args,newTarget),url=normalizeServer(String(args[0]||''));
+  if(!url)return ws;
+  const rec={url,open:false,binary:false,opened:0,last:0};sockets.set(ws,rec);
+  const done=()=>{rec.open=false;sockets.delete(ws);if(current===url){current=null;publishSoon()}};
+  try{ws.addEventListener('open',()=>{rec.open=true;rec.opened=Date.now()});ws.addEventListener('close',done,{once:true});ws.addEventListener('error',done,{once:true});
+   const send=ws.send;ws.send=function(data){const result=send.call(this,data);if(data instanceof ArrayBuffer||ArrayBuffer.isView(data)||data instanceof Blob){rec.binary=true;rec.last=Date.now()}return result};
+  }catch(_){sockets.delete(ws)}
+  return ws;
+ }})}catch(_){}
+};
+window.NGP_PRESENCE_SCREEN=function(w,p){world=!!w;playing=!!p;publishSoon()};
+async function crypt(key,payload){const k=await crypto.subtle.importKey('raw',bytes(key),'AES-GCM',false,['encrypt']);const iv=crypto.getRandomValues(new Uint8Array(12));const enc=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},k,te.encode(JSON.stringify(payload))));const all=new Uint8Array(iv.length+enc.length);all.set(iv);all.set(enc,iv.length);return b64(all)}
+async function decrypt(key,blob){const raw=un64(blob);if(raw.length<29||raw.length>1400)throw Error('Bad presence');const k=await crypto.subtle.importKey('raw',bytes(key),'AES-GCM',false,['decrypt']);return JSON.parse(td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:raw.slice(0,12)},k,raw.slice(12))))}
+async function request(id,method='GET',body){const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),6500);try{return await nativeFetch(endpoint+'/v1/presence/'+id,{method,credentials:'omit',cache:'no-store',signal:ctl.signal,...(method==='GET'?{}:{headers:{Authorization:'Bearer '+cfg.writer,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})})})}finally{clearTimeout(t)}}
+let lastSent=0,scheduled=0;
+function publishSoon(){if(!enabled||scheduled)return;scheduled=setTimeout(()=>{scheduled=0;publish()},Math.max(0,6000-(Date.now()-lastSent)))}
+async function publish(){
+ if(!enabled||busy||!endpoint)return;
+ busy=true;lastSent=Date.now();const token=cfg.writer;
+ try{const o=await own();current=serverNow();const blob=await crypt(o.key,{v:1,server:current,state:current?'playing':'client',at:Date.now()});if(!enabled||token!==cfg.writer)return;const res=await request(o.id,'PUT',{blob});if(!res.ok&&res.status!==429)throw Error('Presence service HTTP '+res.status);lastError=''}catch(e){lastError=e.message}finally{busy=false;event()}
+}
+async function revoke(){if(!endpoint||!valid(cfg.writer))return;try{await request(await digest(cfg.writer),'DELETE')}catch(_){}}
+window.NGP_PRESENCE={
+ async init(){await discovered;event()},
+ get endpoint(){return endpoint},get enabled(){return enabled},get server(){return current},get error(){return lastError},
+ async setEndpoint(s){if(enabled)throw Error('Disable sharing first.');endpoint=normalizeEndpoint(s);localStorage.setItem(EP,endpoint);event()},
+ async invite(){const o=await own();return 'NGP2-'+o.id+'-'+o.key},
+ parse(code){const m=/^NGP2-([a-f0-9]{64})-([a-f0-9]{64})$/.exec(String(code).trim());if(!m)throw Error('Invalid NGP invite code.');return {id:m[1],key:m[2]}},
+ async enable(){await discovered;if(!endpoint)throw Error('Presence service not deployed/configured.');await own();enabled=true;clearInterval(timer);timer=setInterval(publish,25000);publish();event()},
+ async disable(){enabled=false;current=null;clearInterval(timer);clearTimeout(scheduled);scheduled=0;await revoke();event()},
+ async rotate(){await this.disable();cfg={writer:rand(),key:rand()};save();event();return this.invite()},
+ async read(link){if(!endpoint||!valid(link?.id)||!valid(link?.key))return null;try{const res=await request(link.id);if(!res.ok)return null;const d=await res.json();if(!Number.isFinite(d.expires)||d.expires<Date.now())return null;const p=await decrypt(link.key,d.blob);if(p.v!==1||!Number.isFinite(p.at)||Math.abs(Date.now()-p.at)>100000)return null;const server=normalizeServer(p.server);return {state:server&&p.state==='playing'?'playing':'client',server,expires:Math.min(d.expires,p.at+90000)}}catch(_){return null}},
+};
+window.addEventListener('pagehide',()=>{enabled=false;clearInterval(timer);clearTimeout(scheduled);if(endpoint&&valid(cfg.writer))digest(cfg.writer).then(id=>nativeFetch(endpoint+'/v1/presence/'+id,{method:'DELETE',headers:{Authorization:'Bearer '+cfg.writer},keepalive:true})).catch(()=>{})});
+})();
