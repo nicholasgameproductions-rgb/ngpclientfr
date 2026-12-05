@@ -1,0 +1,24 @@
+/* R20 native JS skin fixes; guarded against other engine revisions. */
+(function(){
+'use strict';
+function patch(source){
+ if(source.length!==15957815)throw Error('Unsupported engine revision');
+ function one(s,a,b){if(s.split(a).length!==2)throw Error('Skin patch anchor changed');return s.replace(a,()=>b)}
+ function fn(name,edit){const a=source.indexOf('function '+name+'('),b=source.indexOf('\nfunction ',a+1);if(a<0||b<0)throw Error('Missing native profile function');source=source.slice(0,a)+edit(source.slice(a,b))+source.slice(b)}
+ fn('C1C',s=>{s=one(s,'if(a.k0>(a.tL.data.length-1|0))a.k0=0;','if(a.k0<0||a.k0>(a.tL.data.length-1|0))a.k0=0;');s=one(s,'DWX(w,x,b,c,i,r,f,e)','DWX(w,x,w,x,i,r,f,e)');s=one(s,'DWX(l,m,b,c,i,f,r,s)','DWX(l,m,l,m,i,f,r,s)');s=one(s,'DWX(l,m,b,c,i,f,e,r)','DWX(l,m,l,m,i,f,e,r)');return s.replaceAll('(-2171170)',String(0xff666666|0)).replaceAll('(-15461356)',String(0xff202020|0)).replaceAll('(-14540254)',String(0xff292929|0))});
+ fn('FyV',s=>one(s,'case 7:FWD();if(B()){break _;}$p=8;case 8:EeS(a);','case 7:FWD();if(B()){break _;}a.k0=0;a.Rc=0;a.sv=0;a.nF=0;a.m9=0;$p=8;case 8:EeS(a);'));
+ fn('ELA',s=>{if(s.split('a.tL=g;return;').length!==3)throw Error('Skin list changed');return s.replaceAll('a.tL=g;return;','a.tL=g;if(a.k0<0||a.k0>=g.data.length){a.k0=0;a.Rc=0;}return;')});
+ fn('Cxr',s=>one(s,'p=20;while(p<32){q=16;while(q<40){l[p<<8|q<<2]=(-1);q=q+1|0;}p=p+1|0;}','for(var ngpR of [[0,0,32,16],[0,16,64,32],[16,48,48,64]]){for(var ngpY=ngpR[1];ngpY<ngpR[3];ngpY++){for(var ngpX=ngpR[0];ngpX<ngpR[2];ngpX++){l[(ngpY<<8)|(ngpX<<2)]=-1;}}}'));
+ return source;
+}
+function load(url){return new Promise((resolve,reject)=>{const el=document.createElement('script');el.src=url;el.onload=resolve;el.onerror=()=>{el.remove();reject(Error('Engine script failed to load'))};document.head.append(el)})}
+window.NGP_PATCH_SKIN_SOURCE=patch;
+window.NGP_LOAD_JS_ENGINE=async function(url){
+ let blob=null;window.NGP_SKIN_PATCH_STATUS='checking';
+ try{const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),45000);let original;
+ try{const res=await fetch(url,{signal:ctl.signal,credentials:'same-origin'});if(!res.ok)throw Error('HTTP '+res.status);original=await res.text()}finally{clearTimeout(timer)}
+ blob=URL.createObjectURL(new Blob([patch(original)],{type:'text/javascript'}));
+ }catch(e){window.NGP_SKIN_PATCH_STATUS='original engine: '+e.message;console.warn('NGP skin patch skipped',e);return load(url)}
+ try{await load(blob);window.NGP_SKIN_PATCH_STATUS='active'}catch(e){window.NGP_SKIN_PATCH_STATUS='original engine: patched script unavailable';return load(url)}finally{URL.revokeObjectURL(blob)}
+};
+})();
