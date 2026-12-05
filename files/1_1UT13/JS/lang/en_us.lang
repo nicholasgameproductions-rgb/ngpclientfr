@@ -3489,12 +3489,12 @@ eaglercraft.menu.editProfile=NGP Locker
 eaglercraft.menu.openToLan=Invite
 eaglercraft.menu.closeLan=Stop Sharing
 
-eaglercraft.editProfile.title=NGP // Skin Locker
-eaglercraft.editProfile.username=PLAYER ID
-eaglercraft.editProfile.playerSkin=SELECT YOUR LOOK
-eaglercraft.editProfile.addSkin=Import PNG
-eaglercraft.editProfile.clearSkin=Clear imports
-eaglercraft.editProfile.capes=CAPE COLLECTION
+eaglercraft.editProfile.title=Skin Locker
+eaglercraft.editProfile.username=Username
+eaglercraft.editProfile.playerSkin=Skin
+eaglercraft.editProfile.addSkin=Import skin
+eaglercraft.editProfile.clearSkin=Remove imports
+eaglercraft.editProfile.capes=Capes
 eaglercraft.editProfile.disableFNAW=Custom models may look different on other clients.
 eaglercraft.editProfile.enableFNAW=Standard PNG skins offer the best cross-client support.
 
