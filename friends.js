@@ -5,7 +5,7 @@ const KEY='ngp.connect.friends.v1', DEFAULT='wss://nicholasgp.eagler.host/';
 const validName=n=>typeof n==='string'&&/^[A-Za-z0-9_]{1,16}$/.test(n);
 const cleanName=s=>String(s).replace(/§[0-9a-fk-or]/gi,'').trim();
 function normalize(s){const u=new URL(s.trim());if(u.protocol!=='wss:'||u.username||u.password||u.hash||u.search)throw Error('Use a wss:// server address.');return u.href}
-const builtins=new Map([["wss://nicholasgp.eagler.host/","NicholasSMP"],["wss://arch.mc/","ArchMC"],["wss://top.bagelsmp.com/","BagelSMP"],["wss://tuff.ws/","TuffNET"],["wss://mc.voidsent.net/","Voidsent MC"],["wss://eagler.carrot-craft.org/","CarrotCraft"],["wss://mc.archyverse.org/","Archyverse"],["wss://ggsmp.net/","GG SMP"],["wss://eagler.skeletonmc.com/","SkeletonMC"]]);
+const builtins=new Map((window.NGP_SERVER_DIRECTORY||[{"server":"wss://nicholasgp.eagler.host","name":"NicholasSMP"},{"server":"wss://top.bagelsmp.com","name":"BagelSMP"},{"server":"wss://arch.mc","name":"ArchMC"},{"server":"wss://mc.voidsent.net","name":"Voidsent MC"},{"server":"wss://eagler.carrot-craft.org","name":"CarrotCraft"},{"server":"wss://tuff.ws","name":"TuffNET"},{"name":"VanillaMC","server":"wss://vanillamc.org"},{"name":"Radiant Network","server":"wss://eagler.radiantnet.club"},{"name":"Zentic Network","server":"wss://zentic.cc"},{"name":"SME MC","server":"wss://play.sme-mc.us"},{"name":"WanderwoodSMP","server":"wss://wanderwoodsmp.com"},{"name":"xenaMC","server":"wss://xena.wtf"},{"name":"KrypticMC","server":"wss://krypticmc.net"},{"name":"ZythMC","server":"wss://mc.zyth.me"},{"name":"Ethereal","server":"wss://ethereal.mov"},{"name":"Nulls World","server":"wss://nullsworld.net"},{"server":"wss://ggsmp.net","name":"GG SMP"},{"name":"FKAS Survival","server":"wss://fkas.online"},{"name":"StrengthNetwork","server":"wss://strengthnetwork.org"},{"server":"wss://eagler.skeletonmc.com","name":"SkeletonMC"},{"name":"HeartSMP","server":"wss://play.heartsmp.net"},{"name":"WebMC","server":"wss://play.webmc.fun"},{"name":"DSSX","server":"wss://mc.dssx.us"},{"name":"GalacticPVP","server":"wss://galacticpvp.eagler.host"},{"name":"Rice Network","server":"wss://play.ricenetwork.xyz"},{"name":"Pixel Craft","server":"wss://pcsmp.net"},{"server":"wss://mc.archyverse.org","name":"Archyverse"}]).map(s=>[normalize(s.server),s.name]));
 const NativeWS=window.WebSocket;const presence=window.NGP_PRESENCE;
 let friends=[],storageError=false,results=new Map(),pending=false,run=0,activeSockets=new Set();
 function load(){try{const a=JSON.parse(localStorage.getItem(KEY)||'[]');const map=new Map();if(Array.isArray(a))for(const f of a){try{if(validName(f.name))map.set(f.name.toLowerCase(),{name:f.name,server:normalize(f.server),favorite:!!f.favorite||!!map.get(f.name.toLowerCase())?.favorite,link:f.link&&/^[0-9a-f]{64}$/.test(f.link.id)&&/^[0-9a-f]{64}$/.test(f.link.key)?f.link:undefined})}catch(_){}}friends=[...map.values()].slice(0,200)}catch(_){storageError=true}}
@@ -33,7 +33,8 @@ function mount(){
  const $=id=>root.getElementById(id),panel=$('panel'),button=$('open'),name=$('name'),custom=$('custom');
  let tab='ngp',editing=null,interval=0;
  const label=url=>builtins.get(url)||url;
- const candidates=()=>[...new Set([...builtins.keys(),...friends.map(f=>f.server)])].slice(0,24);
+ const candidatePool=()=>[...new Set([DEFAULT,...friends.map(f=>f.server),...builtins.keys()])];
+ const candidates=()=>candidatePool().slice(0,24);
  const fresh=r=>r?.ok&&Date.now()-r.at<90000;
  const findServers=f=>candidates().filter(url=>{const r=results.get(url);return fresh(r)&&r.names.some(n=>n.toLowerCase()===f.name.toLowerCase())});
  const id=f=>f.name.toLowerCase();
@@ -79,7 +80,7 @@ function mount(){
   const urls=candidates();
   await presence?.refresh();if(run!==token)return;
   for(let i=0;i<urls.length&&run===token;i+=4){const batch=urls.slice(i,i+4);const res=await Promise.all(batch.map(ping));if(run!==token)return;res.forEach((r,j)=>results.set(batch[j],r));draw()}
-  if(run===token){pending=false;draw();if(urls.length<new Set([...builtins.keys(),...friends.map(f=>f.server)]).size)status('Refresh limited to 24 servers.')}
+  if(run===token){pending=false;draw();if(urls.length<candidatePool().length)status('Friend scan limited to 24 servers; saved server addresses take priority. All servers are available in Server Hub.')}
  }
  function stop(){++run;pending=false;clearInterval(interval);interval=0;for(const ws of activeSockets){try{ws.close()}catch(_){}}activeSockets.clear()}
  function sync(){const available=!!window.NGP_MENU_AVAILABLE?.();if(!available&&!panel.hidden)close();button.hidden=!available||!panel.hidden||!!window.NGP_MUSIC_OPEN||!!window.NGP_SETTINGS_OPEN?.();button.textContent='Friends'+(presence?.enabled?' · On':'');}

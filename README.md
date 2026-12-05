@@ -97,3 +97,7 @@ Both launchers show asset download progress, retry failed downloads once, time o
 ## R20 Connect 17 — chat and UI
 
 Native T chat remains unchanged. In-game F9 or controller View opens the optional chat composer through native T; F9 can also attach to already-open chat. Enter or controller Menu sends; Esc closes. Input uses window keydown/keyup, paced in batches, and stops on loss of focus or eligible game screen. The composer retains unsent drafts in memory. Interrupted input must be checked in native chat before retrying. Settings are above Music when unlocked. Compact flat rows and simpler typography replace the previous cards. Both launchers share the changes. Live chat delivery and physical controller/WASM gameplay need testing.
+
+## R20 Connect 18 — expanded Server Hub
+
+27 public WSS server entries (18 additions), NicholasSMP first. Curated using public player activity, votes, and advertised Eaglercraft compatibility from TopEaglerServers, EaglercraftServers and Eaglerboard on December 4, 2026. The shared server-directory.js drives both engine launchers and the Friends directory; the JSON mirror remains available. Friend roster refresh is capped at 24 addresses with saved servers taking priority. Opt-in cross-server presence still uses the existing deployed worker allowlist; additional servers can be joined and scanned for public rosters, but automatic presence sharing on new servers requires a coordinated worker allowlist update. Addresses are directory-verified, not end-to-end gameplay tested, and availability may change.
