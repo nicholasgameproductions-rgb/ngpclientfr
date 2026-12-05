@@ -10,15 +10,16 @@ A custom Eaglercraft 1.12.2 client developed and maintained by **nicholasgp** un
 - Normal, Balanced, Potato and Ultra Potato graphics presets.
 - Six selectable screen-space GLSL shader profiles with adjustable bloom, sharpening, saturation, intensity and quality.
 - Ten built-in NGP interface themes, custom color editing, local wallpaper import and theme JSON import/export.
+- Standard Xbox/PlayStation-compatible gamepads, configurable gameplay button mapping and native menu cursor.
 - Custom LAN relay configuration.
 - NicholasSMP preinstalled.
 - Automatic Minecraft soundtrack management.
 
 ## Graphics & Music
 
-Graphics and Music are located in the bottom-right corner. Both controls disappear during gameplay because nobody wants buttons covering their screen while fighting.
+Settings and Music are located in the bottom-right corner. Both controls disappear during gameplay because nobody wants buttons covering their screen while fighting.
 
-- **Alt + P** — Graphics settings
+- **Alt + P** — Client settings
 - **Alt + M** — Music player
 
 Potato and Ultra Potato use low native game options, frame-rate caps and bounded device-pixel-ratio scaling. Ultra uses two chunks and a maximum 72% render scale (minimum useful framebuffer bounds may raise the scale). Settings require restart; theme changes apply immediately.
@@ -76,3 +77,7 @@ Add a username once; Friends scans the built-in server directory and optional cu
 No invite codes. The NGP online tab automatically lists consenting users across both editions. Go online once per tab with a chosen display name to share your presence and detected built-in public server. Go invisible at any time. Saved friends and public roster lookup remain. Self-reported names are not verified Minecraft identity. Update the standalone V2 Worker to the new v3 directory API before using this feature. See [presence/README.md](presence/README.md).
 
 Theme imports accept PNG/JPG/WebP wallpaper images and validated NGP theme JSON. No remote images or scripts are imported. Themes affect NGP panels and startup screens, not Minecraft's native canvas menu or terrain textures. Existing graphics choices, friends, worlds and account settings are retained.
+
+## Controller support (R20 Connect 13)
+
+Connect a standard browser-mapped USB/Bluetooth gamepad, press a button, then open Settings → Controller. Enable it and save; settings apply immediately. Left stick moves, right stick looks, A/Cross jumps, B/Circle sneaks, X/Square opens inventory, Y/Triangle swaps offhand, LT/L2 uses items, RT/R2 attacks, LB/RB scroll hotbar, left stick click sprints, right stick click changes perspective, Menu/Options pauses. Native canvas menus use a controller cursor (sticks or D-pad, A select, B back, X right click). Gameplay buttons, deadzone, sensitivity, stick swap, curve and menu speed are adjustable. A live input tester is included. Default Minecraft keyboard bindings are assumed. The adapter releases held inputs when focus, menu, controller or pointer-lock state changes and requires neutral input before resuming. Browser security can require a genuine mouse click to acquire pointer lock; no browser restriction is bypassed. The physical controller and in-game behavior have not been tested on real hardware. The launcher and NGP panels have been restyled without replacing the native Minecraft canvas or existing game assets.
