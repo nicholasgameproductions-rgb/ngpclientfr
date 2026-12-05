@@ -3,18 +3,20 @@ import { DurableObject } from "cloudflare:workers";
 const valid = s => /^[0-9a-f]{64}$/.test(s);
 const hex = a => Array.from(new Uint8Array(a),v=>v.toString(16).padStart(2,"0")).join("");
 const digest = async s => hex(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)));
-const origins = new Set(["https://nicholasgameproductions-rgb.github.io"]);
-const headers = o => ({"Access-Control-Allow-Origin":o,"Access-Control-Allow-Methods":"GET, PUT, DELETE, OPTIONS","Access-Control-Allow-Headers":"Content-Type, Authorization","Cache-Control":"no-store","Vary":"Origin"});
+// Capability-based API: no cookies or ambient login. Writes require the channel owner secret.
+// Allow browser builds on any HTTPS origin; only people with a private invite can decrypt records.
+const headers = () => ({"Access-Control-Allow-Origin":"*","Access-Control-Allow-Methods":"GET, PUT, DELETE, OPTIONS","Access-Control-Allow-Headers":"Content-Type, Authorization","Cache-Control":"no-store"});
 const reply = (body,status=200) => new Response(body,{status,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
 export default {async fetch(req,env){
- const origin=req.headers.get("Origin")||"";
- const path=new URL(req.url).pathname;
- if(path==="/health"&&req.method==="GET"){const res=reply(JSON.stringify({service:"NGP Connect",version:1,status:"ok"}));const h=new Headers(res.headers);if(origins.has(origin))for(const [k,v] of Object.entries(headers(origin)))h.set(k,v);return new Response(res.body,{status:200,headers:h})}
- if(!origins.has(origin))return reply("{}",403);
- const h=headers(origin);
+ const path=new URL(req.url).pathname,h=headers();
+ if((path==="/"||path==="/health")&&req.method==="GET"){
+  const ready=!!env.PRESENCE;
+  return new Response(JSON.stringify({service:"NGP Connect",version:2,status:ready?"ok":"missing_binding"}),{status:ready?200:503,headers:{...h,"Content-Type":"application/json"}});
+ }
  if(req.method==="OPTIONS")return new Response(null,{status:204,headers:h});
  const u=new URL(req.url),match=/^\/v1\/presence\/([a-f0-9]{64})$/.exec(u.pathname);
  if(!match||!["GET","PUT","DELETE"].includes(req.method))return new Response("{}",{status:404,headers:h});
+ if(!env.PRESENCE)return new Response(JSON.stringify({error:"Presence binding missing"}),{status:503,headers:h});
  const res=await env.PRESENCE.get(env.PRESENCE.idFromName(match[1])).fetch(req);
  const out=new Headers(res.headers);for(const [k,v] of Object.entries(h))out.set(k,v);
  return new Response(res.body,{status:res.status,headers:out});
