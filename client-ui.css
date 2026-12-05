@@ -1,0 +1,28 @@
+/* NGP R20 — compact in-game menus. */
+#ngp-settings-btn:not([data-locked=true]){top:auto;bottom:47px;right:12px;width:116px;min-width:0;height:31px;font:13px Arial,sans-serif;box-shadow:none;border-radius:2px;background:var(--ngp-button,#555);border:1px solid var(--ngp-line,#777);border-bottom-color:#222;border-right-color:#222;text-shadow:1px 1px #222}
+#ngp-settings-btn[data-locked=true]{top:10px;right:10px;bottom:auto;background:#101010a8;color:#eee;font:11px Arial,sans-serif;border:0;border-radius:2px;padding:0 7px}
+#ngp-settings-panel{top:auto;right:12px;bottom:12px;width:min(470px,calc(100vw - 24px));max-height:calc(100dvh - 24px);border-radius:2px;padding:13px;box-shadow:0 4px 16px #000a}
+#ngp-settings-panel .ngp-header{padding-bottom:9px;border-bottom:1px solid var(--ngp-line,#444)}
+#ngp-settings-panel h2{font-size:15px;letter-spacing:0;font-weight:600;padding:0}
+#ngp-settings-panel .ngp-heading-sub{font-size:11px;color:var(--ngp-muted,#999);font-weight:400}
+#ngp-settings-panel button{border-radius:2px;min-height:30px;text-shadow:none}
+#ngp-settings-panel .ngp-quick{gap:4px;margin:9px 0 6px}
+#ngp-settings-panel .ngp-quick button{font-size:12px}
+#ngp-settings-panel .ngp-shortcuts{font-size:11px;margin:7px 0}
+#ngp-settings-panel .ngp-tabs{margin:8px 0 10px;gap:0}
+#ngp-settings-panel .ngp-tabs button{font-size:12px!important;padding:8px 5px!important}
+#ngp-settings-panel .ngp-home-grid{display:flex;flex-direction:column;gap:0;border-top:1px solid var(--ngp-line,#444)}
+#ngp-settings-panel .ngp-home-grid button{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;padding:10px 3px!important;border:0;border-bottom:1px solid var(--ngp-line,#444);background:transparent!important;border-radius:0}
+#ngp-settings-panel .ngp-home-grid button:hover,#ngp-settings-panel .ngp-home-grid button:focus-visible{background:var(--ngp-button,#353535)!important}
+#ngp-settings-panel .ngp-home-grid small{margin:0!important;text-align:right}
+#ngp-settings-panel .ngp-home-grid strong{font-size:13px;font-weight:600}
+#ngp-settings-panel .ngp-footer{margin-top:10px}
+#ngp-settings-panel #ngp-apply{background:var(--ngp-accent,#ddd);color:#161616;border-color:transparent}
+#ngp-keyboard{border-radius:2px;padding:10px 12px;width:min(570px,calc(100vw - 20px));bottom:10px;box-shadow:0 4px 16px #000a;font:13px Arial,sans-serif}
+#ngp-keyboard .ngpk-head{border-bottom:1px solid var(--ngp-line,#444);padding-bottom:7px}
+#ngp-keyboard button{border-radius:2px;min-height:32px;padding:7px 2px}
+#ngp-keyboard #ngpk-value{border-radius:2px;margin-top:8px;min-height:44px;font:14px/1.4 monospace}
+#ngp-keyboard [data-action=submit]{background:var(--ngp-accent,#ddd);color:#111;font-weight:600;border-color:transparent}
+#ngp-keyboard button:disabled{opacity:.45;cursor:default}
+#ngp-keyboard #ngpk-note{line-height:1.4}
+@media(max-width:520px){#ngp-settings-panel .ngp-home-grid button{align-items:flex-start}#ngp-settings-panel .ngp-home-grid small{max-width:55%}#ngp-settings-panel .ngp-tabs button{font-size:11px!important}#ngp-keyboard{max-height:calc(100dvh - 20px)}#ngp-keyboard button{min-height:34px}}

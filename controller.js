@@ -39,7 +39,7 @@ function tick(t){
  const available=pads(),pad=cfg.index==='auto'?available[0]:available.find(p=>String(p.index)===cfg.index),c=canvas();
  if(view&&!view.hidden&&view.isConnected&&view.getClientRects().length&&view.closest('[data-page]')&&!view.closest('[data-page]').hidden)view.updatePad(pad,available);
  const isGame=!!document.pointerLockElement;const ui=uiRoot();
- const mode=!pad||blocked()?'off':ui?'ui':window.NGP_KEYBOARD?.busy?'off':!cfg.enabled||!c?'off':isGame?'game':'menu';
+ const mode=!pad||blocked()||window.NGP_KEYBOARD?.busy?'off':ui?'ui':!cfg.enabled||!c?'off':isGame?'game':'menu';
  if(mode!==lastMode||pad?.index!==padIndex||c!==oldCanvas){release();lastMode=mode;padIndex=pad?.index??-1;oldCanvas=c;if(c){const r=c.getBoundingClientRect();px=r.width/2;py=r.height/2}}
  const dt=Math.min(.05,Math.max(.001,(t-(last||t-16))/1000));last=t;
  if(mode==='off'){if(heldKeys.size||heldMouse.size)release();if(pad&&!blocked()&&!window.NGP_KEYBOARD?.busy){const buttons=pad.buttons.map(b=>b.pressed||b.value>.55);if(!buttons[8]&&!buttons[9]){shortcutArmed=true;menuStart=0}if(shortcutArmed&&buttons[9]&&!menuStart)menuStart=t;if(shortcutArmed&&((buttons[8]&&buttons[9])||(buttons[9]&&t-menuStart>650))){release();window.NGP_OPEN_SETTINGS?.('controller')}prev=buttons}schedule();return}
@@ -57,8 +57,8 @@ function tick(t){
  }
  if(mode==='menu'&&viewPressed&&btn[2]){release();window.NGP_KEYBOARD?.open('native');schedule();return}
  if(mode==='ui'){navigate(ui,btn,mv,look,t);prev=btn.slice();schedule();return}
- function tap(a){if(a==='chat'){window.NGP_KEYBOARD?.chat();return true}if(a==='keyboard'){window.NGP_KEYBOARD?.open('native');return true}if(a==='settings'){window.NGP_OPEN_SETTINGS?.('controller');return true}if(a==='previous'||a==='next'){wheel(c,a==='previous'?-100:100);return false}if(keys[a]){key(a,true);key(a,false)}return false}
- if(!viewPressed&&prev[8]&&viewStart){const action=mode==='game'?cfg.bindings[8]:'keyboard';viewStart=0;if(tap(action)){release();schedule();return}}
+ function tap(a){if(a==='chat'){window.NGP_KEYBOARD?.chat(mode==='menu');return true}if(a==='keyboard'){window.NGP_KEYBOARD?.open('native');return true}if(a==='settings'){window.NGP_OPEN_SETTINGS?.('controller');return true}if(a==='previous'||a==='next'){wheel(c,a==='previous'?-100:100);return false}if(keys[a]){key(a,true);key(a,false)}return false}
+ if(!viewPressed&&prev[8]&&viewStart){const st=window.NGP_CHAT_STATE?.();const action=mode==='game'?cfg.bindings[8]:st?.world&&!st.paused?'chat':'keyboard';viewStart=0;if(tap(action)){release();schedule();return}}
  if(!menuPressed&&prev[9]&&menuStart){menuStart=0;if(tap(mode==='game'?cfg.bindings[9]:'pause')){release();schedule();return}}
  const next=new Set(),clicks=new Set();
  if(mode==='game'){
