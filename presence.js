@@ -2,7 +2,7 @@
 (function(){
 'use strict';
 const KEY='ngp.presence.v2', SHARE='ngp.presence.share.session';
-const OFFICIAL="https://ngp-presence.nicholasgameproductions.workers.dev";
+const OFFICIAL="https://ngp-presence-v2.nicholasgameproductions.workers.dev";
 
 const nativeFetch=window.fetch.bind(window),te=new TextEncoder(),td=new TextDecoder();
 const hex=a=>Array.from(new Uint8Array(a),v=>v.toString(16).padStart(2,'0')).join('');
