@@ -7,9 +7,9 @@ A custom Eaglercraft 1.12.2 client developed and maintained by **nicholasgp** un
 - WebAssembly GC and JavaScript editions.
 - Built-in music player with 99 songs.
 - 184 questionable splash texts.
-- Normal, Balanced and Potato graphics presets.
-- Optional Cinematic GLSL shaders.
-- Custom menu themes and loading screens.
+- Normal, Balanced, Potato and Ultra Potato graphics presets.
+- Six selectable screen-space GLSL shader profiles with adjustable bloom, sharpening, saturation, intensity and quality.
+- Ten built-in NGP interface themes, custom color editing, local wallpaper import and theme JSON import/export.
 - Custom LAN relay configuration.
 - NicholasSMP preinstalled.
 - Automatic Minecraft soundtrack management.
@@ -21,9 +21,9 @@ Graphics and Music are located in the bottom-right corner. Both controls disappe
 - **Alt + P** — Graphics settings
 - **Alt + M** — Music player
 
-Potato mode reduces unnecessary graphics settings without destroying your resolution. Changing graphics presets requires restarting the client.
+Potato and Ultra Potato use low native game options, frame-rate caps and bounded device-pixel-ratio scaling. Ultra uses two chunks and a maximum 72% render scale (minimum useful framebuffer bounds may raise the scale). Settings require restart; theme changes apply immediately.
 
-Cinematic shaders are optional. If your computer starts sounding like a Boeing 747, turn them off.
+Shaders run only in gameplay, are automatically disabled by low-end presets and use screen-space effects. Lite targets 30 updates/s; Full targets 60. These are not world-space shaders. Actual performance and visual output need live testing.
 
 ## R20 Changelog
 
@@ -71,6 +71,8 @@ Original NGP-specific material is reserved to its rights holder. Public access i
 Add a username once; Friends scans the built-in server directory and optional custom saved WSS addresses using public Eaglercraft MOTD rosters. Join uses the server where a friend is currently listed. Public status is not verified identity or global presence. Hidden, partial or unavailable rosters mean unknown, not offline. Checks run only while Friends is open every 45 seconds in batches of four (24 servers maximum). No usernames are sent in status requests. The list is local. Both WASM and JS load the integrity-pinned upstream bridge before the engine. Open Wispcraft Settings in Multiplayer to sign in; use `?java=0` to disable it. See [MICROSOFT-AUTH.md](MICROSOFT-AUTH.md).
 
 
-### NGP Connect 11
+### NGP Connect 12
 
 No invite codes. The NGP online tab automatically lists consenting users across both editions. Go online once per tab with a chosen display name to share your presence and detected built-in public server. Go invisible at any time. Saved friends and public roster lookup remain. Self-reported names are not verified Minecraft identity. Update the standalone V2 Worker to the new v3 directory API before using this feature. See [presence/README.md](presence/README.md).
+
+Theme imports accept PNG/JPG/WebP wallpaper images and validated NGP theme JSON. No remote images or scripts are imported. Themes affect NGP panels and startup screens, not Minecraft's native canvas menu or terrain textures. Existing graphics choices, friends, worlds and account settings are retained.
