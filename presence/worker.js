@@ -8,6 +8,8 @@ const headers = o => ({"Access-Control-Allow-Origin":o,"Access-Control-Allow-Met
 const reply = (body,status=200) => new Response(body,{status,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
 export default {async fetch(req,env){
  const origin=req.headers.get("Origin")||"";
+ const path=new URL(req.url).pathname;
+ if(path==="/health"&&req.method==="GET"){const res=reply(JSON.stringify({service:"NGP Connect",version:1,status:"ok"}));const h=new Headers(res.headers);if(origins.has(origin))for(const [k,v] of Object.entries(headers(origin)))h.set(k,v);return new Response(res.body,{status:200,headers:h})}
  if(!origins.has(origin))return reply("{}",403);
  const h=headers(origin);
  if(req.method==="OPTIONS")return new Response(null,{status:204,headers:h});
