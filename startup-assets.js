@@ -1,0 +1,10 @@
+/* NGP R20 Connect 16: bounded asset loading shared by JS and WASM. */
+(function(){
+'use strict';
+const pause=ms=>new Promise(r=>setTimeout(r,ms));
+function progress(s){const el=document.getElementById('ngp-progress');if(el)el.textContent=s}
+async function download(path){let error;for(let attempt=0;attempt<2;attempt++){const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),45000);try{const res=await fetch(path,{cache:attempt?'reload':'default',signal:controller.signal});if(!res.ok)throw Error('HTTP '+res.status);const bytes=await res.arrayBuffer();if(!bytes.byteLength)throw Error('Empty response');return bytes}catch(e){error=e;if(!attempt)await pause(500)}finally{clearTimeout(timer)}}throw Error('Asset download failed: '+path+' ('+(error?.name==='AbortError'?'timed out':error?.message||'unknown error')+')')}
+window.NGP_LOAD_ASSETS=async function(paths){let done=0;progress('Downloading game assets… 0 / '+paths.length);return Promise.all(paths.map(async path=>{const result=await download(path);progress('Downloading game assets… '+(++done)+' / '+paths.length);return result}))};
+window.NGP_STARTUP_FALLBACK=function(frame){const error=frame.querySelector('#ngp-load');if(!error)return;const make=(text,href)=>{const a=document.createElement('a');a.textContent=text;a.href=href;a.style.cssText='color:white;text-decoration:underline;margin:5px';error.append(a)};make('Retry this build',location.href);const other=location.pathname.includes('/WASM/')?'../../1_1UT13/JS/':'../../1_1UT12/WASM/';const dest=new URL(other,location.href);dest.searchParams.set('build','r20-connect16');if(new URLSearchParams(location.search).get('java')==='0')dest.searchParams.set('java','0');make('Try the '+(location.pathname.includes('/WASM/')?'JavaScript':'WASM GC')+' edition',dest.href)};
+window.NGP_JOIN_ADDRESS=function(){const q=new URLSearchParams(location.search).get('server');if(!q)return null;try{const u=new URL(q);if(u.protocol!=='wss:'||u.username||u.password||u.hash||u.search)return null;return u.href}catch(_){return null}};
+})();

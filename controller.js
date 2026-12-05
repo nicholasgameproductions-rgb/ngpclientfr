@@ -34,7 +34,7 @@ let dx=(btn[15]?1:0)-(btn[14]?1:0),dy=(btn[13]?1:0)-(btn[12]?1:0);if(!dx&&!dy){c
 if(dx&&!window.NGP_KEYBOARD?.visible&&el.matches('input[type=range],select')){if(el.matches('select'))el.selectedIndex=Math.max(0,Math.min(el.options.length-1,el.selectedIndex+dx));else{if(dx>0)el.stepUp();else el.stepDown()}el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));return}
 const rect=el.getBoundingClientRect(),x=rect.left+rect.width/2,y=rect.top+rect.height/2;let best=null,score=Infinity;for(const candidate of els){if(candidate===el)continue;const r=candidate.getBoundingClientRect(),xx=r.left+r.width/2-x,yy=r.top+r.height/2-y,forward=dx?xx*dx:yy*dy,side=dx?Math.abs(yy):Math.abs(xx);if(forward<=2)continue;const n=forward+side*2.5;if(n<score){score=n;best=candidate}}selectUI(best||els[(els.indexOf(el)+(dx||dy)+els.length)%els.length])}
 function statusText(){const available=pads();if(!('getGamepads' in navigator))return 'Gamepad API unavailable';if(!available.length)return 'No standard controller detected. Press a controller button.';return (cfg.enabled?'Enabled · ':'Detected · ')+(available.find(p=>String(p.index)===cfg.index)||available[0]).id.slice(0,100)}
-function schedule(){if(raf||idle)return;if(cfg.enabled||uiRoot())raf=requestAnimationFrame(t=>{raf=0;tick(t)});else idle=setTimeout(()=>{idle=0;tick(performance.now())},350)}
+function schedule(){if(raf||idle)return;if(!document.hidden&&focused&&pads().length&&(cfg.enabled||uiRoot()))raf=requestAnimationFrame(t=>{raf=0;tick(t)});else idle=setTimeout(()=>{idle=0;tick(performance.now())},350)}
 function tick(t){
  const available=pads(),pad=cfg.index==='auto'?available[0]:available.find(p=>String(p.index)===cfg.index),c=canvas();
  if(view&&!view.hidden&&view.isConnected&&view.getClientRects().length&&view.closest('[data-page]')&&!view.closest('[data-page]').hidden)view.updatePad(pad,available);
@@ -78,7 +78,7 @@ window.addEventListener('keydown',e=>{if(e.isTrusted)physical.add(e.code)},true)
 window.addEventListener('keyup',e=>{if(e.isTrusted){physical.delete(e.code);const a=[...heldKeys].find(k=>keys[k]?.[0]===e.code);if(a){heldKeys.delete(a)}}},true);
 window.addEventListener('mousemove',e=>{if(e.isTrusted&&visibleCursor)hideCursor()},true);
 window.addEventListener('blur',()=>{focused=false;release();physical.clear()});window.addEventListener('focus',()=>{focused=true;armed=false;schedule()});
-window.addEventListener('gamepaddisconnected',()=>{release();schedule()});window.addEventListener('gamepadconnected',schedule);
+window.addEventListener('gamepaddisconnected',()=>{release();schedule()});window.addEventListener('gamepadconnected',()=>{if(idle){clearTimeout(idle);idle=0}schedule()});
 document.addEventListener('visibilitychange',()=>{release();schedule()});
 document.addEventListener('pointerlockchange',()=>{release();schedule()});document.addEventListener('ngp-panel-change',()=>{release();uiFocus?.removeAttribute('data-ngp-pad-focus');uiFocus=null;navDir=0;if(idle){clearTimeout(idle);idle=0}schedule()});
 window.addEventListener('pagehide',()=>{release();if(raf)cancelAnimationFrame(raf);if(idle)clearTimeout(idle);raf=idle=0});
