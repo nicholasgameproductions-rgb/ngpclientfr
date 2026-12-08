@@ -9,6 +9,14 @@ function patch(source){
  fn('FyV',s=>one(s,'case 7:FWD();if(B()){break _;}$p=8;case 8:EeS(a);','case 7:FWD();if(B()){break _;}a.k0=0;a.Rc=0;a.sv=0;a.nF=0;a.m9=0;$p=8;case 8:EeS(a);'));
  fn('ELA',s=>{if(s.split('a.tL=g;return;').length!==3)throw Error('Skin list changed');return s.replaceAll('a.tL=g;return;','a.tL=g;if(a.k0<0||a.k0>=g.data.length){a.k0=0;a.Rc=0;}return;')});
  fn('Cxr',s=>one(s,'p=20;while(p<32){q=16;while(q<40){l[p<<8|q<<2]=(-1);q=q+1|0;}p=p+1|0;}','for(var ngpR of [[0,0,32,16],[0,16,64,32],[16,48,48,64]]){for(var ngpY=ngpR[1];ngpY<ngpR[3];ngpY++){for(var ngpX=ngpR[0];ngpX<ngpR[2];ngpX++){l[(ngpY<<8)|(ngpX<<2)]=-1;}}}'));
+ // The integrated server has no Minecraft client for the ViaBlocks overlay.
+ fn('E0W',s=>one(s,'d=$z;d=d.I;if(d!==null)', 'd=$z;if(d===null)return null;d=d.I;if(d!==null)'));
+ // Deep liquid cascades can exhaust the JS stack during generation.
+ // Defer overflow to the engine's own scheduled block tick queue.
+ fn('FgF',s=>{
+  s=one(s,'if(a.cVI){$p=2;', 'if(a.cVI&&(a.ngpImmediateDepth||0)<16){$p=2;');
+  return one(s,'case 12:f.iA(a,b,i,c);','case 12:a.ngpImmediateDepth=(a.ngpImmediateDepth||0)+1;try{f.iA(a,b,i,c);}finally{a.ngpImmediateDepth--;}');
+ });
  // Report a world file write only after IndexedDB commits the transaction.
  fn('Ib1',s=>one(s,
   'var f;f=b.transaction("filesystem","readwrite").objectStore("filesystem");c=HUs($rt_ustr(c),d);f=f.put(c);c=new CdY;c.dED=e;f.addEventListener("success",c);c=new CdX;c.dPY=e;f.addEventListener("error",c);',
