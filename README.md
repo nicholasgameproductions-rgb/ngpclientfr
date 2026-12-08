@@ -5,13 +5,12 @@ A custom Eaglercraft 1.12.2 client developed and maintained by **nicholasgp** un
 ## Features
 
 - WebAssembly GC and JavaScript editions.
-- Built-in music player with 99 songs.
+- Built-in music player with 144 tracks, Replay, shuffle, repeat and favorites.
 - 184 questionable splash texts.
 - Normal, Balanced, Potato and Ultra Potato graphics presets.
 - Six selectable screen-space GLSL shader profiles with adjustable bloom, sharpening, saturation, intensity and quality.
 - Ten built-in NGP interface themes, custom color editing, local wallpaper import and theme JSON import/export.
 - Standard Xbox/PlayStation-compatible gamepads, configurable gameplay button mapping and native menu cursor.
-- Custom LAN relay configuration.
 - NicholasSMP preinstalled.
 - Automatic Minecraft soundtrack management.
 
@@ -25,6 +24,24 @@ Settings and Music are located in the bottom-right corner. Both controls disappe
 Potato and Ultra Potato use low native game options, frame-rate caps and bounded device-pixel-ratio scaling. Ultra uses two chunks and a maximum 72% render scale (minimum useful framebuffer bounds may raise the scale). Settings require restart; theme changes apply immediately.
 
 Shaders run only in gameplay, are automatically disabled by low-end presets and use screen-space effects. Lite targets 30 updates/s; Full targets 60. These are not world-space shaders. Actual performance and visual output need live testing.
+
+## Singleplayer worlds
+
+Open **Singleplayer** in either launcher. Use the same browser profile and site
+address to find existing saves. Both launchers still use the `worlds`
+database setting. If a save appears missing, return to the URL where you last
+played before creating a replacement world or clearing site data.
+
+The JS launcher gives the singleplayer worker a stable engine URL. Both
+launchers check the size of every game package part and retry incomplete
+downloads. If startup names a damaged or missing part, restore that file from
+the repository and try again.
+
+### Public LAN
+
+Hosted Worlds has a directory API in [NGP Presence](presence/README.md).
+Hosting and joining still need game-engine support. Public LAN is currently
+unavailable in R20.
 
 ## R20 Changelog
 

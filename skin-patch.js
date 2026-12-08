@@ -14,11 +14,15 @@ function patch(source){
 function load(url){return new Promise((resolve,reject)=>{const el=document.createElement('script');el.src=url;el.onload=resolve;el.onerror=()=>{el.remove();reject(Error('Engine script failed to load'))};document.head.append(el)})}
 window.NGP_PATCH_SKIN_SOURCE=patch;
 window.NGP_LOAD_JS_ENGINE=async function(url){
+ // The integrated server can start long after the patched page script's Blob URL is revoked.
+ // It needs the original engine at a stable URL. The patch only changes client-side skins.
+ const engineURL=new URL(url,document.baseURI).href;
+ window.eaglercraftXClientScriptURL=engineURL;
  let blob=null;window.NGP_SKIN_PATCH_STATUS='checking';
  try{const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),45000);let original;
- try{const res=await fetch(url,{signal:ctl.signal,credentials:'same-origin'});if(!res.ok)throw Error('HTTP '+res.status);original=await res.text()}finally{clearTimeout(timer)}
+ try{const res=await fetch(engineURL,{signal:ctl.signal,credentials:'same-origin'});if(!res.ok)throw Error('HTTP '+res.status);original=await res.text()}finally{clearTimeout(timer)}
  blob=URL.createObjectURL(new Blob([patch(original)],{type:'text/javascript'}));
- }catch(e){window.NGP_SKIN_PATCH_STATUS='original engine: '+e.message;console.warn('NGP skin patch skipped',e);return load(url)}
- try{await load(blob);window.NGP_SKIN_PATCH_STATUS='active'}catch(e){window.NGP_SKIN_PATCH_STATUS='original engine: patched script unavailable';return load(url)}finally{URL.revokeObjectURL(blob)}
+ }catch(e){window.NGP_SKIN_PATCH_STATUS='original engine: '+e.message;console.warn('NGP skin patch skipped',e);return load(engineURL)}
+ try{await load(blob);window.NGP_SKIN_PATCH_STATUS='active'}catch(e){window.NGP_SKIN_PATCH_STATUS='original engine: patched script unavailable';return load(engineURL)}finally{URL.revokeObjectURL(blob)}
 };
 })();
