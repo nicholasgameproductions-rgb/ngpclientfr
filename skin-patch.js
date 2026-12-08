@@ -13,6 +13,46 @@ function patch(source){
  fn('Ib1',s=>one(s,
   'var f;f=b.transaction("filesystem","readwrite").objectStore("filesystem");c=HUs($rt_ustr(c),d);f=f.put(c);c=new CdY;c.dED=e;f.addEventListener("success",c);c=new CdX;c.dPY=e;f.addEventListener("error",c);',
   'var tx=b.transaction("filesystem","readwrite");var success=new CdY;success.dED=e;tx.addEventListener("complete",success);var failure=new CdX;failure.dPY=e;tx.addEventListener("abort",failure);tx.objectStore("filesystem").put(HUs($rt_ustr(c),d));'));
+ // Keep each virtual-file rename inside one IndexedDB transaction.
+ fn('FjD',s=>{
+  if(!s.includes('$z=HCd(e,c,d)')||!s.includes('$z=HXx(c,b)'))throw Error('Save rename anchor changed');
+  return `function FjD(a,b,c){
+   var thread=$rt_nativeThread(),javaThread=$rt_getThread();
+   if(thread.isResuming()){
+    thread.status=0;
+    var result=thread.attribute;
+    if(result instanceof Error)throw result;
+    return result;
+   }
+   thread.suspend(function(){
+    var finished=false;
+    function finish(result){
+     if(finished)return;
+     finished=true;
+     thread.attribute=result;
+     $rt_setThread(javaThread);
+     thread.resume();
+    }
+    var from=$rt_ustr(b),to=$rt_ustr(c),found=false;
+    try{
+     var tx=a.a48.transaction("filesystem","readwrite");
+     tx.addEventListener("complete",function(){finish(found?1:0);});
+     tx.addEventListener("abort",function(){finish(0);});
+     var store=tx.objectStore("filesystem"),request=store.get(BLJ(from));
+     request.addEventListener("success",function(){
+      if(!request.result)return;
+      found=true;
+      if(from===to)return;
+      try{
+       store.put(HUs(to,request.result.data));
+       store.delete(BLJ(from));
+      }catch(error){tx.abort();}
+     });
+    }catch(error){finish(0);}
+   });
+   return 0;
+  }`;
+ });
  return source;
 }
 function load(url){return new Promise((resolve,reject)=>{const el=document.createElement('script');el.src=url;el.onload=resolve;el.onerror=()=>{el.remove();reject(Error('Engine script failed to load'))};document.head.append(el)})}
