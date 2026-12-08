@@ -2,7 +2,7 @@
 (() => {
   const root = new URL('.', document.currentScript.src);
   const engine = new URL('files/1_1UT13/JS/ngp-r20repair.js', root).href;
-  const patch = new URL('skin-patch.js?v=20-world-leaves', root).href;
+  const patch = new URL('skin-patch.js?v=20-world-height', root).href;
   function server(engine, patch) {
     self.window = self;
     self.onmessage = async function boot({data}) {

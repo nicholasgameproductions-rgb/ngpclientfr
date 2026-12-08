@@ -9,6 +9,8 @@ function patch(source){
  fn('FyV',s=>one(s,'case 7:FWD();if(B()){break _;}$p=8;case 8:EeS(a);','case 7:FWD();if(B()){break _;}a.k0=0;a.Rc=0;a.sv=0;a.nF=0;a.m9=0;$p=8;case 8:EeS(a);'));
  fn('ELA',s=>{if(s.split('a.tL=g;return;').length!==3)throw Error('Skin list changed');return s.replaceAll('a.tL=g;return;','a.tL=g;if(a.k0<0||a.k0>=g.data.length){a.k0=0;a.Rc=0;}return;')});
  fn('Cxr',s=>one(s,'p=20;while(p<32){q=16;while(q<40){l[p<<8|q<<2]=(-1);q=q+1|0;}p=p+1|0;}','for(var ngpR of [[0,0,32,16],[0,16,64,32],[16,48,48,64]]){for(var ngpY=ngpR[1];ngpY<ngpR[3];ngpY++){for(var ngpX=ngpR[0];ngpX<ngpR[2];ngpX++){l[(ngpY<<8)|(ngpX<<2)]=-1;}}}'));
+ // Saved 1.12.2 chunks use the same 16 sections as freshly generated terrain.
+ fn('Gia',s=>one(s,'if(!g){h=new HH;g=4;$p=5;continue _;}h=new HH;', 'h=new HH;'));
  // The integrated server has no Minecraft client for the ViaBlocks overlay.
  fn('E0W',s=>one(s,'d=$z;d=d.I;if(d!==null)', 'd=$z;if(d===null)return null;d=d.I;if(d!==null)'));
  // A leaf tick may outlive the block. Never drop or remove its replacement.
