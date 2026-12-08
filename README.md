@@ -32,6 +32,13 @@ address to find existing saves. Both launchers still use the `worlds`
 database setting. If a save appears missing, return to the URL where you last
 played before creating a replacement world or clearing site data.
 
+The WASM launcher keeps rendering in WASM and loads the JS 1.12.2 server
+when you open Singleplayer. It needs the JS engine file (about 16 MB before
+compression) and skin-patch.js on the same site. This works around the WASM
+server regenerating saved terrain. It cannot restore chunks already overwritten.
+Back up important worlds before testing. Use **Save and Quit** and wait for the
+title screen before closing the tab.
+
 The JS launcher gives the singleplayer worker a stable engine URL. Both
 launchers check the size of every game package part and retry incomplete
 downloads. If startup names a damaged or missing part, restore that file from
