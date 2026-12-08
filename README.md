@@ -35,7 +35,9 @@ played before creating a replacement world or clearing site data.
 The JS launcher gives the singleplayer worker a stable engine URL. Both
 launchers check the size of every game package part and retry incomplete
 downloads. If startup names a damaged or missing part, restore that file from
-the repository and try again.
+the repository and try again. Both launchers check whether browser storage can
+write before starting the game. If storage is unavailable, open the client in
+a regular tab with site storage enabled before relying on singleplayer saves.
 
 ### Public LAN
 
