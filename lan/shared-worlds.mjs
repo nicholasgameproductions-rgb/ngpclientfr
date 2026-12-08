@@ -1,16 +1,22 @@
 import {connectWorldHost} from './host-relay.mjs';
-import {createGuestSession} from './guest-session.mjs';
+import {createGuestSession} from './guest-session.mjs?v=2';
 
 const root = new URL('../', import.meta.url);
 const endpoint = window.NGP_PRESENCE.endpoint;
 const isWasm = location.pathname.includes('/WASM/');
 let worldWorker, session, host, launch, busy = false;
 let refreshGeneration = 0;
+let requestedPause = false;
+
+function setWorkerPaused(worker, paused) {
+ post.call(worker, {ch:'~!IPC', dat:Uint8Array.of(11, Number(paused)).buffer});
+}
 
 function closeHost() {
  host?.close();
  host = undefined;
  worldWorker = undefined;
+ requestedPause = false;
  renderHostControls();
 }
 
@@ -26,6 +32,7 @@ Worker.prototype.postMessage = function(message, ...rest) {
     const [type, result] = new Uint8Array(data.dat);
     if (type === 255 && result === 0) {
      worldWorker = this;
+     requestedPause = false;
      renderHostControls();
     }
     if (worldWorker === this && (type === 21 || (type === 255 && result === 1))) closeHost();
@@ -35,11 +42,10 @@ Worker.prototype.postMessage = function(message, ...rest) {
    });
   }
   if (kind === 1 && worldWorker === this) closeHost();
-  if (kind === 11 && worldWorker === this && host) {
-   // The host's pause menu must not freeze guests.
-   const data = message.dat.slice(0);
-   new Uint8Array(data)[1] = 0;
-   return post.call(this, {...message, dat: data});
+  if (kind === 11 && worldWorker === this) {
+   requestedPause = new Uint8Array(message.dat)[1] === 1;
+   // The menu can keep the local game paused while guests keep playing.
+   if (host || busy) return setWorkerPaused(this, false);
   }
  }
  return post.call(this, message, ...rest);
@@ -79,17 +85,20 @@ const share = button('Host publicly', async () => {
  busy = true;
  renderHostControls();
  try {
+  if (requestedPause) setWorkerPaused(worker, false);
   const connection = await connectWorldHost(endpoint, worker, {name, world});
   if (worldWorker !== worker) { connection.close(); return; }
   host = connection;
   connection.socket.addEventListener('close', () => {
    if (host !== connection) return;
    host = undefined;
+   if (worldWorker === worker && requestedPause) setWorkerPaused(worker, true);
    status.textContent = 'The relay disconnected.';
    renderHostControls();
   });
   status.textContent = 'Your world is public. Keep it open while people play.';
  } catch (error) {
+  if (worldWorker === worker && requestedPause) setWorkerPaused(worker, true);
   status.textContent = error.message;
  } finally {
   busy = false;
@@ -100,6 +109,7 @@ const stop = button('Stop hosting', () => {
  const connection = host;
  host = undefined;
  connection?.close();
+ if (worldWorker && requestedPause) setWorkerPaused(worldWorker, true);
  status.textContent = 'Hosting stopped.';
  renderHostControls();
 });
@@ -113,57 +123,100 @@ function renderHostControls() {
 }
 
 let guestSocket, pendingWorld;
+let handoff = !isWasm && new URLSearchParams(location.search).get('shared-world');
 window.NGP_SHARED_WORLDS = {
- menu(callback) { launch = callback; },
+ menu(callback) {
+  launch = callback;
+  // The launcher must finish audio setup and the Skin Locker before joining.
+  if (!handoff || !callback()) return;
+  const id = handoff;
+  handoff = null;
+  const url = new URL(location.href);
+  url.searchParams.delete('shared-world');
+  history.replaceState(history.state, '', url);
+  queueMicrotask(() => {
+   if (!panel.open) openPanel();
+   refresh(id);
+  });
+ },
  pending() { return pendingWorld !== undefined; },
- take() { const world = pendingWorld; pendingWorld = undefined; return world; },
+ take() {
+  const world = pendingWorld;
+  pendingWorld = undefined;
+  if (panel.open) panel.close();
+  return world;
+ },
  send(worker, channel, data) { return session?.send(worker, channel, data); },
  cancel() { guestSocket?.close(); },
 };
 
-async function join(id, world) {
+function join(id, world) {
  if (!/^[a-f0-9]{64}$/.test(id)) return;
+ if (worldWorker || guestSocket) {
+  status.textContent = worldWorker ? 'Save and quit your current world before joining.' : 'A connection is already open.';
+  return;
+ }
  if (isWasm) {
   const url = new URL('files/1_1UT13/JS/', root);
+  for (const [key, value] of new URLSearchParams(location.search)) url.searchParams.append(key, value);
   url.searchParams.set('shared-world', id);
   location.href = url;
   return;
  }
- if (guestSocket || worldWorker) {
-  status.textContent = 'Leave your current world before joining.';
+ if (!launch?.()) {
+  status.textContent = 'Close this panel and finish opening the title screen, then try Join again.';
   return;
  }
+
+ status.textContent = 'Connecting to ' + world + '…';
  const url = new URL('/v5/relay/' + id + '/guest', endpoint);
  url.protocol = 'wss:';
  const socket = new WebSocket(url);
  socket.binaryType = 'arraybuffer';
  guestSocket = socket;
- const timeout = setTimeout(() => socket.close(), 10000);
+ let joined = false;
+ let closeMessage = '';
+ const handshake = setTimeout(() => {
+  closeMessage = 'The connection timed out. Try joining again.';
+  socket.close();
+ }, 30000);
  socket.addEventListener('open', () => {
-  clearTimeout(timeout);
-  session = createGuestSession(socket, () => {
-   // Keep handling shutdown until the native client acknowledges it.
-   pendingWorld = undefined;
-   setTimeout(() => { session = undefined; guestSocket = undefined; }, 1500);
-  });
   if (!launch?.()) {
-   status.textContent = 'Open your title screen before joining.';
-   session = undefined;
-   guestSocket = undefined;
+   closeMessage = 'Return to the title screen and try joining again.';
    socket.close();
    return;
   }
+  session = createGuestSession(socket, () => {
+   pendingWorld = undefined;
+   if (joined) {
+    // Keep handling shutdown until the native client acknowledges it.
+    setTimeout(() => {
+     if (guestSocket === socket) { session = undefined; guestSocket = undefined; }
+    }, 1500);
+   } else {
+    session = undefined;
+    guestSocket = undefined;
+   }
+  }, () => {
+   joined = true;
+   clearTimeout(handshake);
+  });
   pendingWorld = world;
-  panel.close();
  });
- socket.addEventListener('close', () => {
-  clearTimeout(timeout);
-  status.textContent = 'Disconnected from the shared world.';
-  if (!session) guestSocket = undefined;
+ socket.addEventListener('error', () => {
+  if (!closeMessage) closeMessage = 'Could not reach the Shared Worlds relay. Try joining again.';
+ });
+ socket.addEventListener('close', event => {
+  clearTimeout(handshake);
+  status.textContent = closeMessage || (joined ? 'Disconnected from the shared world.' :
+   event.code === 1008 ? 'That world is closed or full. Refresh the list and try again.' :
+   'The host did not finish connecting. Ask them to reopen the world and try again.');
+  if (guestSocket === socket && !session) guestSocket = undefined;
+  if (!joined && !panel.open) panel.showModal();
  });
 }
 
-async function refresh() {
+async function refresh(autoJoinId) {
  const generation = ++refreshGeneration;
  list.replaceChildren();
  if (!host) status.textContent = 'Loading worlds…';
@@ -173,20 +226,27 @@ async function refresh() {
   const {worlds} = await response.json();
   if (generation !== refreshGeneration) return;
   if (!host) status.textContent = worlds.length ? 'Join a public world.' : worldWorker ? 'No worlds are being hosted.' : 'Open a singleplayer world to host.';
-  const target = new URLSearchParams(location.search).get('shared-world');
   for (const {id, name, world} of worlds) {
    const row = document.createElement('li');
    row.append(document.createTextNode(world + ' · ' + name + ' '));
-   button(target === id ? 'Join selected world' : 'Join', () => join(id, world), row);
+   button('Join', () => join(id, world), row);
    list.append(row);
+  }
+  if (typeof autoJoinId === 'string') {
+   const selected = worlds.find(world => world.id === autoJoinId);
+   if (selected) join(selected.id, selected.world);
+   else status.textContent = 'That world is no longer listed. Choose another world or refresh.';
   }
  } catch (error) {
   if (generation === refreshGeneration && !host) status.textContent = error.message;
  }
 }
 
-open.addEventListener('click', () => { document.exitPointerLock?.(); panel.showModal(); refresh(); });
+function openPanel() {
+ document.exitPointerLock?.();
+ panel.showModal();
+}
+open.addEventListener('click', () => { openPanel(); refresh(); });
 window.addEventListener('pagehide', closeHost);
 document.body.append(open, panel);
 renderHostControls();
-if (new URLSearchParams(location.search).has('shared-world')) open.click();

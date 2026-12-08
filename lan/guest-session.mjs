@@ -2,7 +2,7 @@
 const IPC = '~!IPC';
 const PLAYER = '~!LOCAL_PLAYER';
 
-export function createGuestSession(socket, onClose) {
+export function createGuestSession(socket, onClose, onLogin) {
  let worker;
  let started = false;
  let closed = false;
@@ -14,7 +14,10 @@ export function createGuestSession(socket, onClose) {
 
  socket.addEventListener('message', ({data}) => {
   if (!(data instanceof ArrayBuffer)) return;
-  if (new Uint8Array(data)[0] === 2) playing = true; // Login Success
+  if (!playing && new Uint8Array(data)[0] === 2) {
+   playing = true; // Login Success
+   onLogin?.();
+  }
   receive(PLAYER, data);
  });
 
