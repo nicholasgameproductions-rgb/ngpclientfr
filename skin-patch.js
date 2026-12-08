@@ -9,13 +9,16 @@ function patch(source){
  fn('FyV',s=>one(s,'case 7:FWD();if(B()){break _;}$p=8;case 8:EeS(a);','case 7:FWD();if(B()){break _;}a.k0=0;a.Rc=0;a.sv=0;a.nF=0;a.m9=0;$p=8;case 8:EeS(a);'));
  fn('ELA',s=>{if(s.split('a.tL=g;return;').length!==3)throw Error('Skin list changed');return s.replaceAll('a.tL=g;return;','a.tL=g;if(a.k0<0||a.k0>=g.data.length){a.k0=0;a.Rc=0;}return;')});
  fn('Cxr',s=>one(s,'p=20;while(p<32){q=16;while(q<40){l[p<<8|q<<2]=(-1);q=q+1|0;}p=p+1|0;}','for(var ngpR of [[0,0,32,16],[0,16,64,32],[16,48,48,64]]){for(var ngpY=ngpR[1];ngpY<ngpR[3];ngpY++){for(var ngpX=ngpR[0];ngpX<ngpR[2];ngpX++){l[(ngpY<<8)|(ngpX<<2)]=-1;}}}'));
+ // Report a world file write only after IndexedDB commits the transaction.
+ fn('Ib1',s=>one(s,
+  'var f;f=b.transaction("filesystem","readwrite").objectStore("filesystem");c=HUs($rt_ustr(c),d);f=f.put(c);c=new CdY;c.dED=e;f.addEventListener("success",c);c=new CdX;c.dPY=e;f.addEventListener("error",c);',
+  'var tx=b.transaction("filesystem","readwrite");var success=new CdY;success.dED=e;tx.addEventListener("complete",success);var failure=new CdX;failure.dPY=e;tx.addEventListener("abort",failure);tx.objectStore("filesystem").put(HUs($rt_ustr(c),d));'));
  return source;
 }
 function load(url){return new Promise((resolve,reject)=>{const el=document.createElement('script');el.src=url;el.onload=resolve;el.onerror=()=>{el.remove();reject(Error('Engine script failed to load'))};document.head.append(el)})}
 window.NGP_PATCH_SKIN_SOURCE=patch;
 window.NGP_LOAD_JS_ENGINE=async function(url){
- // The integrated server can start long after the patched page script's Blob URL is revoked.
- // It needs the original engine at a stable URL. The patch only changes client-side skins.
+ // Keep the original URL available if the patched engine cannot load.
  const engineURL=new URL(url,document.baseURI).href;
  window.eaglercraftXClientScriptURL=engineURL;
  let blob=null;window.NGP_SKIN_PATCH_STATUS='checking';
@@ -23,6 +26,16 @@ window.NGP_LOAD_JS_ENGINE=async function(url){
  try{const res=await fetch(engineURL,{signal:ctl.signal,credentials:'same-origin'});if(!res.ok)throw Error('HTTP '+res.status);original=await res.text()}finally{clearTimeout(timer)}
  blob=URL.createObjectURL(new Blob([patch(original)],{type:'text/javascript'}));
  }catch(e){window.NGP_SKIN_PATCH_STATUS='original engine: '+e.message;console.warn('NGP skin patch skipped',e);return load(engineURL)}
- try{await load(blob);window.NGP_SKIN_PATCH_STATUS='active'}catch(e){window.NGP_SKIN_PATCH_STATUS='original engine: patched script unavailable';return load(engineURL)}finally{URL.revokeObjectURL(blob)}
+ try{
+  await load(blob);
+  // The singleplayer worker fetches the engine again when opening a world.
+  window.eaglercraftXClientScriptURL=blob;
+  window.NGP_SKIN_PATCH_STATUS='active';
+  window.addEventListener('pagehide',event=>{if(!event.persisted)URL.revokeObjectURL(blob)});
+ }catch(e){
+  URL.revokeObjectURL(blob);
+  window.NGP_SKIN_PATCH_STATUS='original engine: patched script unavailable';
+  return load(engineURL);
+ }
 };
 })();
