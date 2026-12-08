@@ -4,18 +4,27 @@ Deploy to the existing `ngp-presence-v2` Worker using `npx wrangler deploy` from
 
 Both editions use the username saved in the game's native profile (the base64 NBT `ngp_client_r10.p` key). No separate username or Connect setup is required. A first-launch disclosure explains that the name is public; Go invisible persists across restarts and prevents publication. The client reads only the username, and does not transmit the profile, skins or other fields. Changes to the saved username update presence automatically. The name is not account verification. Public server sharing is separately optional and off by default; only allowlisted public addresses can be shared. Lost connections expire after 90 seconds. No invite codes or friend requests. No history, IP field, private server address, account token, chat or coordinates are collected. Cloudflare necessarily processes network metadata. The directory is public to anyone who accesses the API. Client-side saved friends are retained. The Worker caps active sessions at 500; review quotas and abuse controls before large-scale rollout.
 
-## Hosted Worlds API
+## Shared Worlds
 
-`GET /v4/worlds` lists publicly advertised rooms. An engine with working LAN
-hosting can publish `{name, world, relay, code}` to
-`PUT /v4/worlds/<id>`, where `id` is the lowercase SHA-256 hex digest
-of a randomly generated 32-byte token encoded as lowercase hex. Send that
-hex token as a Bearer credential. Reuse it to refresh the listing every
-25 seconds while the relay connection is open. Send an authenticated
-`DELETE` to the same URL when hosting stops. Listings expire after 90 seconds
-and the directory holds up to 200 active rooms.
+From this directory, deploy the existing Worker after signing in to the
+Cloudflare account that owns `ngp-presence-v2`.
 
-The launcher should advertise only explicitly public rooms. The listing
-includes the relay and its join code, so anyone who can read the API can
-use them. The directory does not check whether a relay code is live.
-JS and WASM still need game-engine integration for hosting and joining.
+```sh
+npx wrangler deploy
+```
+
+Check `GET /v5/worlds`. A new deployment with no rooms returns
+`{"worlds":[]}`. The existing presence API and Durable Object binding remain
+in use.
+
+A host generates a random 32-byte token and converts it to lowercase hex.
+The room ID is the SHA-256 hex digest of that text. The host opens
+`/v5/relay/<id>/host` over WSS, sends the token as its first frame, and waits
+for confirmation. It then publishes `{name, world}` with a Bearer token to
+`PUT /v5/worlds/<id>`. Listings expire after 90 seconds and are refreshed
+every 25 seconds during hosting. The host deletes its listing when it stops.
+
+Guests open `/v5/relay/<id>/guest` and exchange game packets with the host.
+Each room supports up to eight guests. Worlds and player saves stay in the
+host browser. The Worker forwards game traffic and stores the public listing
+while it is active.

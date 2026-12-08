@@ -1,0 +1,130 @@
+import { attachGuestChannels } from './worker-channels.mjs';
+
+const PEER_ID_BYTES = 16;
+
+function tagPacket(id, packet) {
+ const bytes = new Uint8Array(PEER_ID_BYTES + packet.byteLength);
+ for (let i = 0; i < PEER_ID_BYTES; i++) bytes[i] = Number.parseInt(id.slice(i * 2, i * 2 + 2), 16);
+ bytes.set(new Uint8Array(packet), PEER_ID_BYTES);
+ return bytes;
+}
+
+export async function connectWorldHost(endpoint, worker, {name, world}) {
+ if (!/^[A-Za-z0-9_]{1,16}$/.test(name)) throw new TypeError('A valid host name is required');
+ const token = Array.from(crypto.getRandomValues(new Uint8Array(32)), byte => byte.toString(16).padStart(2, '0')).join('');
+ const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token));
+ const id = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+ const guestURL = new URL('/v5/relay/' + id + '/guest', endpoint);
+ if (guestURL.protocol !== 'https:') throw new TypeError('Hosted Worlds requires HTTPS');
+ guestURL.protocol = 'wss:';
+ const hostURL = new URL(guestURL);
+ hostURL.pathname = hostURL.pathname.replace(/guest$/, 'host');
+
+ const socket = new WebSocket(hostURL);
+ socket.binaryType = 'arraybuffer';
+ const channels = attachGuestChannels(worker);
+ const guests = new Map();
+ const listing = new URL('/v5/worlds/' + id, endpoint);
+ const headers = {Authorization: 'Bearer ' + token, 'Content-Type': 'application/json'};
+ let heartbeat;
+ let published = false;
+ const publish = async () => {
+  const response = await fetch(listing, {method:'PUT', headers, body:JSON.stringify({name,world}), signal:AbortSignal.timeout(8000)});
+  if (!response.ok) throw new Error('Unable to list world (HTTP ' + response.status + ')');
+  published = true;
+  if (socket.readyState !== WebSocket.OPEN) {
+   remove();
+   throw new Error('World relay disconnected');
+  }
+ };
+ const remove = () => {
+  if (published) fetch(listing, {method:'DELETE', headers, keepalive:true}).catch(()=>{});
+ };
+ const close = () => socket.close(1000, 'World closed');
+
+ await new Promise((resolve, reject) => {
+  let ready = false;
+  const timer = setTimeout(() => {
+   reject(new Error('Timed out connecting to the world relay'));
+   close();
+  }, 10000);
+  socket.addEventListener('close', () => {
+   clearTimeout(timer);
+   clearInterval(heartbeat);
+   remove();
+   channels.dispose();
+   guests.clear();
+   if (!ready) reject(new Error('World relay closed before hosting started'));
+  }, {once: true});
+  socket.addEventListener('open', () => socket.send(token), {once: true});
+  socket.addEventListener('error', () => {
+   if (!ready) reject(new Error('Unable to connect to the world relay'));
+   close();
+  }, {once: true});
+  socket.addEventListener('message', ({data}) => {
+   try {
+    if (typeof data === 'string') {
+     const message = JSON.parse(data);
+     if (!ready && message.type === 'ready') {
+      ready = true;
+      clearTimeout(timer);
+      resolve();
+      return;
+     }
+     if (!ready || typeof message.id !== 'string' || !/^[a-f0-9]{32}$/.test(message.id)) throw new Error('Invalid relay message');
+     if (message.type === 'join') {
+      const guestName = 'G_' + message.id.slice(0,14);
+      if (guestName.toLowerCase() === name.toLowerCase()) throw new Error('Guest name conflicts with the host');
+      let loggedIn = false;
+      const channel = channels.open(message.id, packet => {
+       if (socket.readyState !== WebSocket.OPEN) return;
+       if (socket.bufferedAmount > 4 * 1024 * 1024) { close(); return; }
+       socket.send(tagPacket(message.id, packet));
+      });
+      guests.set(message.id,{
+       close: channel.close,
+       send(data) {
+        if (loggedIn) { channel.send(data); return; }
+        const packet = new Uint8Array(data);
+        // Login Start has a one-byte packet ID followed by a short ASCII name.
+        if (packet[0] !== 0 || !(packet[1] >= 1 && packet[1] <= 16) ||
+            packet.length < packet[1] + 2 || packet.length > 4096) {
+         channel.close();
+         guests.delete(message.id);
+         return;
+        }
+        const safeName = new TextEncoder().encode(guestName);
+        const tail = packet.subarray(packet[1] + 2);
+        const login = new Uint8Array(2 + safeName.length + tail.length);
+        login[1] = safeName.length;
+        login.set(safeName, 2);
+        login.set(tail, 2 + safeName.length);
+        channel.send(login.buffer);
+        loggedIn = true;
+       },
+      });
+     } else if (message.type === 'leave') {
+      guests.get(message.id)?.close();
+      guests.delete(message.id);
+     }
+     return;
+    }
+    if (!ready || !(data instanceof ArrayBuffer) || data.byteLength <= PEER_ID_BYTES) throw new Error('Invalid relay frame');
+    const peer = Array.from(new Uint8Array(data, 0, PEER_ID_BYTES), byte => byte.toString(16).padStart(2, '0')).join('');
+    guests.get(peer)?.send(data.slice(PEER_ID_BYTES));
+   } catch (error) {
+    if (!ready) reject(error);
+    close();
+   }
+  });
+ });
+
+ try {
+  await publish();
+ } catch (error) {
+  close();
+  throw error;
+ }
+ heartbeat = setInterval(() => publish().catch(close), 25000);
+ return {guestURL: guestURL.href, socket, close};
+}

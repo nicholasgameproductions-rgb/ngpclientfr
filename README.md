@@ -46,11 +46,20 @@ the repository and try again. Both launchers check whether browser storage can
 write before starting the game. If storage is unavailable, open the client in
 a regular tab with site storage enabled before relying on singleplayer saves.
 
-### Public LAN
+### Shared Worlds
 
-Hosted Worlds has a directory API in [NGP Presence](presence/README.md).
-Hosting and joining still need game-engine support. Public LAN is currently
-unavailable in R20.
+Open a singleplayer world, press **Esc**, then select **Shared Worlds**.
+Enter a name and choose **Host publicly**. Players can find it from
+**Shared Worlds** on the title screen. Keep the host tab open while they play.
+**Stop hosting** disconnects guests. **Save and Quit** saves the host's world.
+
+Hosting works from the JS and WASM launchers. Joining from WASM opens the JS
+launcher. Shared Worlds assigns a temporary player name on each join, so guest
+progress does not carry across reconnects. Use a copy of a world if you want to
+keep its original terrain while playing with the public.
+
+The existing [NGP Presence Worker](presence/README.md#shared-worlds) must serve
+the `/v5/worlds` and relay endpoints before Shared Worlds is available online.
 
 ## R20 Changelog
 

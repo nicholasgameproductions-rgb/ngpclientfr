@@ -1,4 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
+import { WorldRelay } from "./world-relay.mjs";
 const TTL=90000, LIMIT=500, WORLD_LIMIT=200;
 const ALLOWED=new Set(["wss://nicholasgp.eagler.host/","wss://arch.mc/","wss://top.bagelsmp.com/","wss://tuff.ws/","wss://mc.voidsent.net/","wss://eagler.carrot-craft.org/","wss://mc.archyverse.org/","wss://ggsmp.net/","wss://eagler.skeletonmc.com/"]);
 const LAN_RELAYS=new Set([
@@ -6,14 +7,14 @@ const LAN_RELAYS=new Set([
  'wss://relay.lax1dude.net/',
  'wss://relay.shhnowisnottheti.me/',
 ]);
-const ROOM_PATH=/^\/v4\/worlds\/([a-f0-9]{64})$/;
+const RELAY_PATH=/^\/v5\/relay\/([a-f0-9]{64})\/(host|guest)$/;
+const ROOM_PATH=/^\/v5\/worlds\/([a-f0-9]{64})$/;
 function validWorld(data){
  return data&&nameOK(data.name)
   &&typeof data.world==='string'&&data.world===data.world.trim()
   &&data.world.length>=1&&data.world.length<=48
   &&!/[\p{Cc}\p{Cf}§]/u.test(data.world)
-  &&LAN_RELAYS.has(data.relay)
-  &&typeof data.code==='string'&&/^[A-Za-z0-9_-]{4,24}$/.test(data.code);
+;
 }
 const valid=s=>typeof s==='string'&&/^[a-f0-9]{64}$/.test(s);
 const nameOK=s=>typeof s==='string'&&/^[A-Za-z0-9_]{1,16}$/.test(s);
@@ -27,15 +28,25 @@ export default {async fetch(req,env){
  const path=new URL(req.url).pathname;
  try{
   if(!env.PRESENCE)return json({error:'Missing presence binding'},503);
+  const relay=RELAY_PATH.exec(path);
+  if(relay){
+   if(req.method!=='GET'||req.headers.get('Upgrade')?.toLowerCase()!=='websocket')return json({error:'WebSocket required'},426);
+   return env.PRESENCE.get(env.PRESENCE.idFromName('world-relay:'+relay[1])).fetch(req);
+  }
   const stub=env.PRESENCE.get(env.PRESENCE.idFromName('directory-v3'));
   if((path==='/'||path==='/health')&&req.method==='GET'){const res=await stub.fetch('https://internal/health');return json({service:'NGP Connect',version:3,status:res.ok?'ok':'storage_unavailable'},res.ok?200:503)}
   if(path==='/v3/online'&&req.method==='GET')return stub.fetch(req);
   const m=/^\/v3\/session\/([a-f0-9]{64})$/.exec(path);
   if(m&&['PUT','DELETE'].includes(req.method)){if(!await auth(req,m[1]))return json({error:'Unauthorized'},403);return stub.fetch(req)}
   const room=ROOM_PATH.exec(path);
-  if((path==='/v4/worlds'&&req.method==='GET')||(room&&['PUT','DELETE'].includes(req.method))){
+  const legacy=/^\/v4\/worlds(?:\/([a-f0-9]{64}))?$/.exec(path);
+  if(legacy){
+   if(legacy[1]&&!await auth(req,legacy[1]))return json({error:'Unauthorized'},403);
+   return env.PRESENCE.get(env.PRESENCE.idFromName('hosted-worlds-v4')).fetch(req);
+  }
+  if((path==='/v5/worlds'&&req.method==='GET')||(room&&['PUT','DELETE'].includes(req.method))){
    if(room&&!await auth(req,room[1]))return json({error:'Unauthorized'},403);
-   const worlds=env.PRESENCE.get(env.PRESENCE.idFromName('hosted-worlds-v4'));
+   const worlds=env.PRESENCE.get(env.PRESENCE.idFromName('hosted-worlds-v5'));
    return worlds.fetch(req);
   }
   // Retire old invite-based endpoints. Old encrypted records expire independently.
@@ -43,7 +54,18 @@ export default {async fetch(req,env){
  }catch(_){return json({error:'Presence service unavailable'},503)}
 }};
 export class Presence extends DurableObject {
+ #worldRelay;
  async fetch(req){
+  const relay=RELAY_PATH.exec(new URL(req.url).pathname);
+  if(relay&&req.method==='GET'&&req.headers.get('Upgrade')?.toLowerCase()==='websocket'){
+   this.#worldRelay??=new WorldRelay();
+   const [client,server]=Object.values(new WebSocketPair());
+   server.binaryType='arraybuffer';
+   server.accept();
+   if(relay[2]==='host')this.#worldRelay.acceptHost(server,async token=>await hash(token)===relay[1]);
+   else this.#worldRelay.acceptGuest(server);
+   return new Response(null,{status:101,webSocket:client});
+  }
   const path=new URL(req.url).pathname, now=Date.now(), store=this.ctx.storage;
   if(path==='/health'){await store.get('directory');return json({status:'ok'})}
   if(path==='/v3/online'&&req.method==='GET'){
@@ -54,12 +76,16 @@ export class Presence extends DurableObject {
    const rows=await store.get('directory')||{};
    return json({worlds:Object.values(rows).filter(r=>r.expires>now).map(({name,world,relay,code,expires})=>({name,world,relay,code,expires}))});
   }
-  const presence=/^\/v3\/session\/([a-f0-9]{64})$/.exec(path), room=ROOM_PATH.exec(path);
+  if(path==='/v5/worlds'&&req.method==='GET'){
+   const rows=await store.get('directory')||{};
+   return json({worlds:Object.entries(rows).filter(([,r])=>r.expires>now).map(([id,{name,world,expires}])=>({id,name,world,expires}))});
+  }
+  const presence=/^\/v3\/session\/([a-f0-9]{64})$/.exec(path), room=ROOM_PATH.exec(path)||/^\/v4\/worlds\/([a-f0-9]{64})$/.exec(path), legacy=path.startsWith('/v4/');
   if(!(presence||room)||!['PUT','DELETE'].includes(req.method))return json({error:'Not found'},404);
   const id=(presence||room)[1];if(!await auth(req,id))return json({error:'Unauthorized'},403);
   const data=req.method==='PUT'?await body(req):null;
   if(req.method==='PUT'){
-   const accepted=room?validWorld(data):data&&nameOK(data.name)&&(data.server===null||ALLOWED.has(data.server));
+   const accepted=room?validWorld(data)&&(!legacy||(LAN_RELAYS.has(data.relay)&&typeof data.code==='string'&&/^[A-Za-z0-9_-]{4,24}$/.test(data.code))):data&&nameOK(data.name)&&(data.server===null||ALLOWED.has(data.server));
    if(!accepted)return json({error:room?'Invalid world':'Invalid presence'},400);
   }
   return this.ctx.blockConcurrencyWhile(async()=>{
@@ -70,7 +96,7 @@ export class Presence extends DurableObject {
     if(rows[id]&&now-rows[id].updated<5000)return json({error:'Too fast'},429);
     if(!rows[id]&&Object.keys(rows).length>=(room?WORLD_LIMIT:LIMIT))return json({error:'Directory full'},503);
     const fields=room
-     ?{name:data.name,world:data.world,relay:data.relay,code:data.code}
+     ?{name:data.name,world:data.world,...(legacy?{relay:data.relay,code:data.code}:{})}
      :{name:data.name,server:data.server};
     rows[id]={...fields,updated:now,expires:now+TTL};
    }

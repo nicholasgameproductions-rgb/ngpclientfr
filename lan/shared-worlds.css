@@ -1,0 +1,28 @@
+.ngp-worlds-button {
+ position: fixed;
+ right: 12px;
+ bottom: 116px;
+ width: 116px;
+ z-index: 1100;
+ height: 30px;
+ color: #eee;
+ background: #4a4a4a;
+ border: 1px solid #626262;
+ border-radius: 2px;
+ cursor: pointer;
+}
+.ngp-worlds-dialog {
+ width: min(420px, calc(100% - 36px));
+ max-height: 75vh;
+ padding: 16px;
+ color: #eee;
+ background: #242424;
+ border: 1px solid #575757;
+ font: 14px system-ui, sans-serif;
+}
+.ngp-worlds-dialog::backdrop { background: #0008; }
+.ngp-worlds-dialog h2 { margin: 0 0 8px; font-size: 18px; }
+.ngp-worlds-dialog input { display: block; width: 100%; box-sizing: border-box; margin: 6px 0 12px; }
+.ngp-worlds-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.ngp-worlds-dialog ul { padding-left: 20px; }
+.ngp-worlds-dialog li { margin: 6px 0; overflow-wrap: anywhere; }
