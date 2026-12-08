@@ -245,13 +245,30 @@ function display(t){const n=t?.title||'No track selected',i=n.lastIndexOf(' - ')
 function progress(){if(!ui)return;const d=Number.isFinite(audio.duration)?audio.duration:0;ui.elapsed.textContent=time(audio.currentTime);ui.duration.textContent=time(d);if(!seeking)ui.seek.value=d?Math.round(audio.currentTime/d*1000):0;ui.seek.disabled=!d}
 function update(){if(!ui)return;const t=tracks[index], [title,artist]=display(t);ui.title.textContent=title;ui.artist.textContent=artist;ui.toggle.checked=enabled;ui.volume.value=Math.round(volume*100);ui.voltext.textContent=Math.round(volume*100)+'%';ui.shuffle.setAttribute('aria-pressed',String(shuffle));ui.repeat.textContent=repeat==='one'?'Repeat 1':repeat==='all'?'Repeat all':'Repeat off';ui.repeat.title='Repeat mode: '+repeat;ui.favorite.setAttribute('aria-pressed',String(favorites.has(t?.id)));ui.favorite.textContent=favorites.has(t?.id)?'★':'☆';ui.status.textContent=notice||(pending?'Loading…':'');ui.play.textContent=!audio.paused?'Pause':'Play';ui.play.setAttribute('aria-label',!audio.paused?'Pause':'Play');ui.button.textContent='Music';for(const row of ui.list.children){const i=Number(row.dataset.index);row.classList.toggle('selected',i===index);row.setAttribute('aria-current',i===index?'true':'false');row.querySelector('.star').textContent=favorites.has(tracks[i]?.id)?'★':''}progress()}
 function pause(disable=false){++attempt;pending=false;cancelAnimationFrame(fade);if(disable)enabled=false;audio.pause();mix(false);notice='';save();update()}
-function select(i){if(!tracks.length)return;index=(i+tracks.length)%tracks.length;const t=tracks[index];if(loaded!==t.id){++attempt;cancelAnimationFrame(fade);pending=false;audio.pause();mix(false);audio.src=t.src;loaded=t.id;}notice='';save();update()}
+function select(i){
+ if(!tracks.length)return;
+ index=(i+tracks.length)%tracks.length;
+ const track=tracks[index];
+ if(loaded!==track.id){
+  ++attempt;
+  cancelAnimationFrame(fade);
+  // A source change pauses the audio element before the next song can start.
+  pending=enabled;
+  audio.pause();
+  if(!pending)mix(false);
+  audio.src=track.src;
+  loaded=track.id;
+ }
+ notice='';
+ save();
+ update();
+}
 function fadeIn(){cancelAnimationFrame(fade);const start=performance.now();audio.volume=0;function tick(now){if(audio.paused)return;const k=Math.max(0,Math.min(1,(now-start)/180));audio.volume=volume*k;if(k<1)fade=requestAnimationFrame(tick)}fade=requestAnimationFrame(tick)}
 async function play(){if(!tracks.length)return;enabled=true;select(index);const token=++attempt;pending=true;notice='';audio.volume=0;save();update();try{await audio.play();if(token!==attempt)return;pending=false;mix(true);fadeIn();update()}catch(e){if(token!==attempt)return;pending=false;mix(false);notice=e?.name==='NotAllowedError'?'Press Play to start.':'Can’t play this track.';update()}}
 function replay(){if(!tracks.length)return;select(index);try{audio.currentTime=0}catch(_){}play()}
 function step(delta=1,auto=false){if(!tracks.length)return;if(auto&&repeat==='one'){replay();return}let next=index+delta;if(shuffle&&tracks.length>1){if(delta<0&&history.length)next=history.pop();else if(delta>0){if(!bag.length){if(auto&&repeat==='off'&&history.length){pause();notice='End of playlist';update();return}bag=tracks.map((_,i)=>i).filter(i=>i!==index);for(let i=bag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[bag[i],bag[j]]=[bag[j],bag[i]]}}history.push(index);if(history.length>tracks.length*2)history.shift();next=bag.pop()}}else if(auto&&repeat==='off'&&next>=tracks.length){pause();notice='End of playlist';update();return}select(next);if(enabled)play()}
 function mount(){
- audio=new Audio();audio.preload='metadata';audio.volume=volume;audio.addEventListener('ended',()=>{if(enabled)step(1,true);else mix(false)});audio.addEventListener('pause',()=>{if(audio.paused&&!pending)mix(false);update()});audio.addEventListener('playing',update);audio.addEventListener('timeupdate',progress);audio.addEventListener('durationchange',progress);audio.addEventListener('error',()=>{if(!loaded)return;++attempt;pending=false;mix(false);notice='Track unavailable. Try another song.';update()});
+ audio=new Audio();audio.preload='metadata';audio.volume=volume;audio.addEventListener('ended',()=>{if(enabled)step(1,true);else mix(false)});audio.addEventListener('pause',()=>{if(audio.paused&&!pending&&!(enabled&&audio.ended))mix(false);update()});audio.addEventListener('playing',update);audio.addEventListener('timeupdate',progress);audio.addEventListener('durationchange',progress);audio.addEventListener('error',()=>{if(!loaded)return;++attempt;pending=false;mix(false);notice='Track unavailable. Try another song.';update()});
  const host=document.createElement('div');host.id='ngp-music-controls';(window.NGP_UI_ROOT?.()||document.body).appendChild(host);const root=host.attachShadow({mode:'open'});
  root.innerHTML=`<style>
  :host {
