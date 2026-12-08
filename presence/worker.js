@@ -1,6 +1,20 @@
 import { DurableObject } from "cloudflare:workers";
-const TTL=90000, LIMIT=500;
+const TTL=90000, LIMIT=500, WORLD_LIMIT=200;
 const ALLOWED=new Set(["wss://nicholasgp.eagler.host/","wss://arch.mc/","wss://top.bagelsmp.com/","wss://tuff.ws/","wss://mc.voidsent.net/","wss://eagler.carrot-craft.org/","wss://mc.archyverse.org/","wss://ggsmp.net/","wss://eagler.skeletonmc.com/"]);
+const LAN_RELAYS=new Set([
+ 'wss://relay.deev.is/',
+ 'wss://relay.lax1dude.net/',
+ 'wss://relay.shhnowisnottheti.me/',
+]);
+const ROOM_PATH=/^\/v4\/worlds\/([a-f0-9]{64})$/;
+function validWorld(data){
+ return data&&nameOK(data.name)
+  &&typeof data.world==='string'&&data.world===data.world.trim()
+  &&data.world.length>=1&&data.world.length<=48
+  &&!/[\p{Cc}\p{Cf}§]/u.test(data.world)
+  &&LAN_RELAYS.has(data.relay)
+  &&typeof data.code==='string'&&/^[A-Za-z0-9_-]{4,24}$/.test(data.code);
+}
 const valid=s=>typeof s==='string'&&/^[a-f0-9]{64}$/.test(s);
 const nameOK=s=>typeof s==='string'&&/^[A-Za-z0-9_]{1,16}$/.test(s);
 const hash=async s=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))),v=>v.toString(16).padStart(2,'0')).join('');
@@ -18,6 +32,12 @@ export default {async fetch(req,env){
   if(path==='/v3/online'&&req.method==='GET')return stub.fetch(req);
   const m=/^\/v3\/session\/([a-f0-9]{64})$/.exec(path);
   if(m&&['PUT','DELETE'].includes(req.method)){if(!await auth(req,m[1]))return json({error:'Unauthorized'},403);return stub.fetch(req)}
+  const room=ROOM_PATH.exec(path);
+  if((path==='/v4/worlds'&&req.method==='GET')||(room&&['PUT','DELETE'].includes(req.method))){
+   if(room&&!await auth(req,room[1]))return json({error:'Unauthorized'},403);
+   const worlds=env.PRESENCE.get(env.PRESENCE.idFromName('hosted-worlds-v4'));
+   return worlds.fetch(req);
+  }
   // Retire old invite-based endpoints. Old encrypted records expire independently.
   return json({error:'Not found'},404)
  }catch(_){return json({error:'Presence service unavailable'},503)}
@@ -30,18 +50,29 @@ export class Presence extends DurableObject {
    const rows=await store.get('directory')||{};
    return json({players:Object.values(rows).filter(r=>r.expires>now).map(({name,server,expires})=>({name,server,expires}))})
   }
-  const m=/^\/v3\/session\/([a-f0-9]{64})$/.exec(path);if(!m||!['PUT','DELETE'].includes(req.method))return json({error:'Not found'},404);
-  const id=m[1];if(!await auth(req,id))return json({error:'Unauthorized'},403);
+  if(path==='/v4/worlds'&&req.method==='GET'){
+   const rows=await store.get('directory')||{};
+   return json({worlds:Object.values(rows).filter(r=>r.expires>now).map(({name,world,relay,code,expires})=>({name,world,relay,code,expires}))});
+  }
+  const presence=/^\/v3\/session\/([a-f0-9]{64})$/.exec(path), room=ROOM_PATH.exec(path);
+  if(!(presence||room)||!['PUT','DELETE'].includes(req.method))return json({error:'Not found'},404);
+  const id=(presence||room)[1];if(!await auth(req,id))return json({error:'Unauthorized'},403);
   const data=req.method==='PUT'?await body(req):null;
-  if(req.method==='PUT'&&(!data||!nameOK(data.name)||!(data.server===null||ALLOWED.has(data.server))))return json({error:'Invalid presence'},400);
+  if(req.method==='PUT'){
+   const accepted=room?validWorld(data):data&&nameOK(data.name)&&(data.server===null||ALLOWED.has(data.server));
+   if(!accepted)return json({error:room?'Invalid world':'Invalid presence'},400);
+  }
   return this.ctx.blockConcurrencyWhile(async()=>{
    const rows=await store.get('directory')||{};
    for(const [key,row] of Object.entries(rows))if(row.expires<=now)delete rows[key];
    if(req.method==='DELETE')delete rows[id];
    else{
     if(rows[id]&&now-rows[id].updated<5000)return json({error:'Too fast'},429);
-    if(!rows[id]&&Object.keys(rows).length>=LIMIT)return json({error:'Directory full'},503);
-    rows[id]={name:data.name,server:data.server,updated:now,expires:now+TTL};
+    if(!rows[id]&&Object.keys(rows).length>=(room?WORLD_LIMIT:LIMIT))return json({error:'Directory full'},503);
+    const fields=room
+     ?{name:data.name,world:data.world,relay:data.relay,code:data.code}
+     :{name:data.name,server:data.server};
+    rows[id]={...fields,updated:now,expires:now+TTL};
    }
    await store.put('directory',rows);
    if(Object.keys(rows).length){await store.setAlarm(Math.min(...Object.values(rows).map(r=>r.expires)))}else await store.deleteAlarm();
