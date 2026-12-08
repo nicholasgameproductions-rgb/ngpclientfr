@@ -11,6 +11,8 @@ function patch(source){
  fn('Cxr',s=>one(s,'p=20;while(p<32){q=16;while(q<40){l[p<<8|q<<2]=(-1);q=q+1|0;}p=p+1|0;}','for(var ngpR of [[0,0,32,16],[0,16,64,32],[16,48,48,64]]){for(var ngpY=ngpR[1];ngpY<ngpR[3];ngpY++){for(var ngpX=ngpR[0];ngpX<ngpR[2];ngpX++){l[(ngpY<<8)|(ngpX<<2)]=-1;}}}'));
  // The integrated server has no Minecraft client for the ViaBlocks overlay.
  fn('E0W',s=>one(s,'d=$z;d=d.I;if(d!==null)', 'd=$z;if(d===null)return null;d=d.I;if(d!==null)'));
+ // A leaf tick may outlive the block. Never drop or remove its replacement.
+ fn('E45',s=>one(s,'d=$z;e=0;$p=2;', 'd=$z;if(d.o!==a)return;e=0;$p=2;'));
  // Deep liquid cascades can exhaust the JS stack during generation.
  // Defer overflow to the engine's own scheduled block tick queue.
  fn('FgF',s=>{
