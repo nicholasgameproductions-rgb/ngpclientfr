@@ -50,11 +50,16 @@ open.textContent = 'Shared Worlds';
 open.className = 'ngp-worlds-button';
 const panel = document.createElement('dialog');
 panel.className = 'ngp-worlds-dialog';
-panel.innerHTML = '<h2>Shared Worlds</h2><p role="status"></p><label>World name <input maxlength="48"></label><div class="ngp-worlds-actions"></div><ul></ul>';
+panel.innerHTML = '<h2>Shared Worlds</h2><p role="status"></p><label>World name <input maxlength="48" autofocus></label><div class="ngp-worlds-actions"></div><ul></ul>';
 const status = panel.querySelector('[role=status]');
 const title = panel.querySelector('input');
 const actions = panel.querySelector('.ngp-worlds-actions');
 const list = panel.querySelector('ul');
+
+// Minecraft listens for keyboard events on window and cancels text entry.
+for (const type of ['keydown', 'keypress', 'keyup']) {
+ panel.addEventListener(type, event => event.stopPropagation());
+}
 
 function button(label, onClick, container = actions) {
  const element = document.createElement('button');
@@ -167,7 +172,7 @@ async function refresh() {
   if (!response.ok) throw new Error('Shared Worlds is unavailable.');
   const {worlds} = await response.json();
   if (generation !== refreshGeneration) return;
-  if (!host) status.textContent = worlds.length ? 'Join a public world.' : 'No worlds are being hosted.';
+  if (!host) status.textContent = worlds.length ? 'Join a public world.' : worldWorker ? 'No worlds are being hosted.' : 'Open a singleplayer world to host.';
   const target = new URLSearchParams(location.search).get('shared-world');
   for (const {id, name, world} of worlds) {
    const row = document.createElement('li');
