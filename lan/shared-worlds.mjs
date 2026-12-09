@@ -1,6 +1,6 @@
-import {connectWorldHost} from './host-relay.mjs?v=3';
+import {connectWorldHost} from './host-relay.mjs?v=4';
 import {createDirectPeer} from './direct-peer.mjs';
-import {createGuestSession} from './guest-session.mjs?v=4';
+import {createGuestSession} from './guest-session.mjs?v=5';
 
 const root = new URL('../', import.meta.url);
 const endpoint = window.NGP_PRESENCE.endpoint;
@@ -135,6 +135,11 @@ const stop = button('Stop hosting', () => {
  status.textContent = 'Hosting stopped.';
  renderHostControls();
 });
+let failedJoin;
+const retry = button('Retry join', () => {
+ if (failedJoin) join(failedJoin.id, failedJoin.world, false);
+});
+retry.hidden = true;
 button('Refresh', refresh);
 button('Close', () => panel.close());
 
@@ -147,7 +152,7 @@ function renderHostControls() {
  stop.disabled = !host;
 }
 
-let guestSocket, pendingWorld;
+let guestSocket, pendingWorld, cancelJoin;
 let handoff = !isWasm && new URLSearchParams(location.search).get('shared-world');
 window.NGP_SHARED_WORLDS = {
  canHost() { return !!worldWorker; },
@@ -177,10 +182,21 @@ window.NGP_SHARED_WORLDS = {
   return world;
  },
  send(worker, channel, data) { return session?.send(worker, channel, data); },
- cancel() { guestSocket?.close(); },
+ cancel() { cancelJoin?.(); },
 };
 
-function join(id, world) {
+function disconnectMessage({code, reason}, joined) {
+ if (reason === 'World is full') return 'This world is full. Try again when a spot opens.';
+ if (reason === 'World is no longer hosted') return 'This world is no longer being hosted.';
+ if (reason === 'Host disconnected') return 'The host disconnected. Check if the world is still open.';
+ if (reason === 'Host rejected this connection') return 'The host could not accept your game connection.';
+ if (reason === 'Game login timed out') return 'The host took too long to finish logging you in.';
+ if (code === 4001) return 'The direct connection dropped. Use Retry join to connect through the relay.';
+ if (code === 1013) return 'The relay is busy. Try joining again.';
+ return joined ? 'Your connection to the shared world dropped.' : 'Could not connect to the shared world.';
+}
+
+function join(id, world, allowDirect = directOption.checked) {
  if (!/^[a-f0-9]{64}$/.test(id)) return;
  if (worldWorker || guestSocket) {
   status.textContent = worldWorker ? 'Save and quit your current world before joining.' : 'A connection is already open.';
@@ -190,7 +206,7 @@ function join(id, world) {
   const url = new URL('files/1_1UT13/JS/', root);
   for (const [key, value] of new URLSearchParams(location.search)) url.searchParams.append(key, value);
   url.searchParams.set('shared-world', id);
-  url.searchParams.set('direct-world', directOption.checked ? '1' : '0');
+  url.searchParams.set('direct-world', allowDirect ? '1' : '0');
   location.href = url;
   return;
  }
@@ -199,6 +215,9 @@ function join(id, world) {
   return;
  }
 
+ failedJoin = undefined;
+ retry.hidden = true;
+ ++refreshGeneration;
  status.textContent = 'Connecting to ' + world + '…';
  const url = new URL('/v5/relay/' + id + '/guest', endpoint);
  url.protocol = 'wss:';
@@ -212,6 +231,7 @@ function join(id, world) {
  const wire = new EventTarget();
  let usingDirect = false;
  let closeMessage = '';
+ let intentionalClose = false;
  const handshake = setTimeout(() => {
   closeMessage = 'The connection timed out. Try joining again.';
   socket.close();
@@ -221,7 +241,11 @@ function join(id, world) {
   if (!usingDirect) socket.send(buffer);
   else if (!direct?.send(buffer)) socket.close(4001, 'Direct connection lost');
  };
- wire.close = () => socket.close();
+ wire.close = cancelJoin = () => {
+  if (socket.readyState >= WebSocket.CLOSING) return;
+  intentionalClose = true;
+  socket.close();
+ };
 
  function startGuest(useDirect = false) {
   clearTimeout(startTimer);
@@ -266,7 +290,7 @@ function join(id, world) {
   try { message = JSON.parse(data); } catch { return; }
   if (message?.type === 'ready' && !offerStarted && !session) {
    offerStarted = true;
-   if (!directOption.checked || !message.direct || typeof RTCPeerConnection === 'undefined') { startGuest(); return; }
+   if (!allowDirect || !message.direct || typeof RTCPeerConnection === 'undefined') { startGuest(); return; }
    clearTimeout(startTimer);
    startTimer = setTimeout(() => startGuest(), 2200);
    try {
@@ -287,29 +311,33 @@ function join(id, world) {
  });
  socket.addEventListener('close', event => {
   direct?.close();
-  wire.dispatchEvent(new Event('close'));
   clearTimeout(handshake);
   clearTimeout(startTimer);
-  status.textContent = closeMessage || (joined ? 'Disconnected from the shared world.' :
-   event.reason === 'World is full' ? 'This world is full. Try again when a spot opens.' :
-   event.reason === 'Host rejected this connection' ? 'The host could not accept your game login. Try joining again.' :
-   event.code === 1008 ? 'This world is no longer available. Refresh the list and try again.' :
-   'The host did not finish connecting. Ask them to reopen the world and try again.');
+  const message = closeMessage || (intentionalClose ? 'You left the shared world.' : disconnectMessage(event, joined));
+  const wasActive = guestSocket === socket;
+  wire.dispatchEvent(new CustomEvent('close', {detail:message}));
+  if (!wasActive) return;
+  cancelJoin = undefined;
+  status.textContent = message;
+  if (!intentionalClose && !['Host disconnected', 'World is no longer hosted'].includes(event.reason)) {
+   failedJoin = {id, world};
+   retry.hidden = false;
+  }
   if (guestSocket === socket && !session) guestSocket = undefined;
-  if (!joined && !session?.started && !panel.open) panel.showModal();
+  if (!intentionalClose && !joined && !session?.started && !panel.open) panel.showModal();
  });
 }
 
 async function refresh(autoJoinId) {
  const generation = ++refreshGeneration;
  list.replaceChildren();
- if (!host) status.textContent = 'Loading worlds…';
+ if (!host && !failedJoin) status.textContent = 'Loading worlds…';
  try {
   const response = await fetch(new URL('/v5/worlds', endpoint), {cache:'no-store',signal:AbortSignal.timeout(8000)});
   if (!response.ok) throw new Error('Shared Worlds is unavailable.');
   const {worlds} = await response.json();
   if (generation !== refreshGeneration) return;
-  if (!host) status.textContent = worlds.length ? 'Join a public world.' : worldWorker ? 'No worlds are being hosted.' : 'Open a singleplayer world to host.';
+  if (!host && !failedJoin) status.textContent = worlds.length ? 'Join a public world.' : worldWorker ? 'No worlds are being hosted.' : 'Open a singleplayer world to host.';
   for (const {id, name, world} of worlds) {
    const row = document.createElement('li');
    row.append(document.createTextNode(world + ' · ' + name + ' '));

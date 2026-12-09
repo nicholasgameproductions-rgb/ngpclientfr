@@ -2,6 +2,8 @@ import {createDirectPeer} from './direct-peer.mjs';
 import { attachGuestChannels } from './worker-channels.mjs';
 
 const PEER_ID_BYTES = 16;
+const MAX_PACKET = 2 * 1024 * 1024;
+const MAX_QUEUE = 4 * 1024 * 1024;
 
 function tagPacket(id, packet) {
  const bytes = new Uint8Array(PEER_ID_BYTES + packet.byteLength);
@@ -92,12 +94,16 @@ export async function connectWorldHost(endpoint, worker, {name, world, visibilit
       let loggedIn = false;
       let direct, usingDirect = false;
       const channel = channels.open(message.id, packet => {
+       if (packet.byteLength > MAX_PACKET) { dropGuest(message.id); return; }
        if (usingDirect) {
         if (!direct?.send(packet)) dropGuest(message.id);
         return;
        }
        if (socket.readyState !== WebSocket.OPEN) return;
-       if (socket.bufferedAmount > 4 * 1024 * 1024) { close(); return; }
+       if (socket.bufferedAmount > MAX_QUEUE) {
+        dropGuest(message.id);
+        return;
+       }
        socket.send(tagPacket(message.id, packet));
       });
       guests.set(message.id,{

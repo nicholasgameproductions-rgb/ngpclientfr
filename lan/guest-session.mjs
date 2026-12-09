@@ -30,14 +30,22 @@ export function createGuestSession(socket, onClose, onLogin, onStop) {
   receive(PLAYER, data);
  });
 
- socket.addEventListener('close', () => {
+ socket.addEventListener('close', ({detail}) => {
   closed = true;
   if (started) {
-   const reason = new TextEncoder().encode(JSON.stringify({text:'The host closed Shared Worlds.'}));
-   const packet = new Uint8Array(2 + reason.length);
+   const reason = new TextEncoder().encode(JSON.stringify({text:detail}));
+   // Minecraft strings start with a VarInt UTF-8 length.
+   const length = [];
+   let remaining = reason.length;
+   while (remaining >= 128) {
+    length.push((remaining & 127) | 128);
+    remaining >>>= 7;
+   }
+   length.push(remaining);
+   const packet = new Uint8Array(1 + length.length + reason.length);
    packet[0] = playing ? 0x1a : 0;
-   packet[1] = reason.length;
-   packet.set(reason, 2);
+   packet.set(length, 1);
+   packet.set(reason, 1 + length.length);
    receive(PLAYER, packet.buffer);
   }
   if (!started && !stopping) releaseGuestWorker();

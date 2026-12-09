@@ -68,9 +68,10 @@ Each join has a temporary player name, so guest progress does not carry
 across reconnects. You can host a copy if you want to keep the original world
 separate.
 
-If a world is full, try again once a spot opens. If it closed or timed out,
-refresh the list and have the host reopen sharing if needed. The first JS
-launch may take longer while it loads the game assets.
+If the connection drops, return to the title screen and open **Shared Worlds →
+Retry join**. This reconnects through the relay and works with unlisted worlds.
+If the world is full, wait for a spot. If the host closed it, ask them to reopen
+sharing. The first JS launch may take longer while it loads the game assets.
 
 The [NGP Presence Worker](presence/README.md#shared-worlds) serves the public
 directory and forwards game traffic. World saves stay in the host browser.
