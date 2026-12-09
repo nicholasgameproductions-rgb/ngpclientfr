@@ -16,10 +16,18 @@ A custom Eaglercraft 1.12.2 client developed and maintained by **nicholasgp** un
 
 ## Graphics & Music
 
-Settings and Music are located in the bottom-right corner. Both controls disappear during gameplay because nobody wants buttons covering their screen while fighting.
+**Settings**, **Music** and **Friends** are available on the title screen and
+when you press **Esc** to pause, including in fullscreen. They close when you
+leave those menus. Inventory and chat stay clear of the settings overlays.
 
-- **Alt + P** — Client settings
-- **Alt + M** — Music player
+- **F8** or **Alt + P** opens Settings.
+- **Alt + M** opens Music. Playback continues when you return to the game.
+- **Alt + F** opens Friends.
+- **View + Menu** on a controller opens Settings.
+
+Settings remembers the last tab you used until you reload. Open **General**
+for Shared Worlds and the shortcut list. **T** and **F9** still work for chat
+during gameplay.
 
 Potato and Ultra Potato use low native game options, frame-rate caps and bounded device-pixel-ratio scaling. Ultra uses two chunks and a maximum 72% render scale (minimum useful framebuffer bounds may raise the scale). Settings require restart; theme changes apply immediately.
 
@@ -134,11 +142,11 @@ Connect a standard browser-mapped USB/Bluetooth gamepad, press a button, then op
 
 ## R20 Connect 14 — controller and fullscreen
 
-NGP Settings is in the upper right when the mouse is unlocked; F8, Alt+P and View + Menu open it. General links to all settings, Friends, Music, fullscreen and the on-screen keyboard. Fullscreen requests on the game canvas/frame are redirected to the document root so NGP controls remain in the fullscreen subtree. Native game pointer lock is not bypassed. Controller input is enabled by default for new installs; existing saved choices remain. Controller UI navigation works in NGP panels even when gameplay controls are disabled. Use A/Cross to select, B/Circle to close, D-pad/stick to navigate, left/right to change sliders and selects. View/Share opens in-game Minecraft chat and its on-screen keyboard (if the game releases pointer lock); View + X/Square opens the native text keyboard in menus. Keyboard A selects, X deletes, Y inserts space, Menu submits, B closes. Text is sent only on explicit confirmation and only while the game is unlocked. Native input uses synthesized keyboard/mouse events and assumes default Minecraft bindings; engine/browser compatibility and physical devices require live testing. This is in-game chat, not cross-server global chat.
+F8, Alt+P and View + Menu open NGP Settings from the title screen or pause menu. General links to all settings, Friends, Music, fullscreen and the on-screen keyboard. Fullscreen requests on the game canvas/frame are redirected to the document root so NGP controls remain in the fullscreen subtree. Native game pointer lock is not bypassed. Controller input is enabled by default for new installs; existing saved choices remain. Controller UI navigation works in NGP panels even when gameplay controls are disabled. Use A/Cross to select, B/Circle to close, D-pad/stick to navigate, left/right to change sliders and selects. View/Share opens in-game Minecraft chat and its on-screen keyboard (if the game releases pointer lock); View + X/Square opens the native text keyboard in menus. Keyboard A selects, X deletes, Y inserts space, Menu submits, B closes. Text is sent only on explicit confirmation and only while the game is unlocked. Native input uses synthesized keyboard/mouse events and assumes default Minecraft bindings; engine/browser compatibility and physical devices require live testing. This is in-game chat, not cross-server global chat.
 
 ## R20 Connect 15
 
-Fullscreen settings access has a persistent, unobtrusive F8 hint while the mouse is locked, a clickable top-right button when unlocked, and a controller shortcut (hold Menu/Options for 650 ms or View + Menu). Tap View for chat; View + X opens the menu text keyboard. The chat composer accepts keyboard input, paste and controller editing. Explicit Send submits via the game's native key event path; Cancel returns to the native chat screen or closes chat opened by the adapter. Chat delivery and pointer lock still depend on the engine/browser. No global chat or automatic messages. Browser pointer lock may still require a genuine mouse click; full hardware testing of both builds is outstanding. Settings, themes and saved profiles are preserved.
+Fullscreen keeps the title and pause menu settings accessible by button or controller shortcut (hold Menu/Options for 650 ms or View + Menu). Tap View for chat; View + X opens the menu text keyboard. The chat composer accepts keyboard input, paste and controller editing. Explicit Send submits via the game's native key event path; Cancel returns to the native chat screen or closes chat opened by the adapter. Chat delivery and pointer lock still depend on the engine/browser. No global chat or automatic messages. Browser pointer lock may still require a genuine mouse click; full hardware testing of both builds is outstanding. Settings, themes and saved profiles are preserved.
 
 ## R20 Connect 16 — reliability pass
 
@@ -146,7 +154,7 @@ Both launchers show asset download progress, retry failed downloads once, time o
 
 ## R20 Connect 17 — chat and UI
 
-Native T chat remains unchanged. In-game F9 or controller View opens the optional chat composer through native T; F9 can also attach to already-open chat. Enter or controller Menu sends; Esc closes. Input uses window keydown/keyup, paced in batches, and stops on loss of focus or eligible game screen. The composer retains unsent drafts in memory. Interrupted input must be checked in native chat before retrying. Settings are above Music when unlocked. Compact flat rows and simpler typography replace the previous cards. Both launchers share the changes. Live chat delivery and physical controller/WASM gameplay need testing.
+Native T chat remains unchanged. In-game F9 or controller View opens the optional chat composer through native T; F9 can also attach to already-open chat. Enter or controller Menu sends; Esc closes. Input uses window keydown/keyup, paced in batches, and stops on loss of focus or eligible game screen. The composer retains unsent drafts in memory. Interrupted input must be checked in native chat before retrying. Settings and Music are available on the title screen and pause menu. Compact flat rows and simpler typography replace the previous cards. Both launchers share the changes. Live chat delivery and physical controller/WASM gameplay need testing.
 
 ## R20 Connect 18 — expanded Server Hub
 

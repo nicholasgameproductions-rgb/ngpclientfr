@@ -1,6 +1,5 @@
 /* NGP R20 — compact in-game menus. */
-#ngp-settings-btn:not([data-locked=true]){top:auto;bottom:47px;right:12px;width:116px;min-width:0;height:31px;font:13px Arial,sans-serif;box-shadow:none;border-radius:2px;background:var(--ngp-button,#555);border:1px solid var(--ngp-line,#777);border-bottom-color:#222;border-right-color:#222;text-shadow:1px 1px #222}
-#ngp-settings-btn[data-locked=true]{top:10px;right:10px;bottom:auto;background:#101010a8;color:#eee;font:11px Arial,sans-serif;border:0;border-radius:2px;padding:0 7px}
+#ngp-settings-btn{top:auto;bottom:47px;right:12px;width:116px;min-width:0;height:31px;font:13px Arial,sans-serif;box-shadow:none;border-radius:2px;background:var(--ngp-button,#555);border:1px solid var(--ngp-line,#777);border-bottom-color:#222;border-right-color:#222;text-shadow:1px 1px #222}
 #ngp-settings-panel{top:auto;right:12px;bottom:12px;width:min(470px,calc(100vw - 24px));max-height:calc(100dvh - 24px);border-radius:2px;padding:13px;box-shadow:0 4px 16px #000a}
 #ngp-settings-panel .ngp-header{padding-bottom:9px;border-bottom:1px solid var(--ngp-line,#444)}
 #ngp-settings-panel h2{font-size:15px;letter-spacing:0;font-weight:600;padding:0}
@@ -8,7 +7,10 @@
 #ngp-settings-panel button{border-radius:2px;min-height:30px;text-shadow:none}
 #ngp-settings-panel .ngp-quick{gap:4px;margin:9px 0 6px}
 #ngp-settings-panel .ngp-quick button{font-size:12px}
-#ngp-settings-panel .ngp-shortcuts{font-size:11px;margin:7px 0}
+#ngp-settings-panel .ngp-shortcut-list{margin-top:14px;color:var(--ngp-muted,#bbb)}
+#ngp-settings-panel .ngp-shortcut-list summary{cursor:pointer}
+#ngp-settings-panel .ngp-shortcut-list ul{display:grid;gap:6px;margin:10px 0;padding-left:18px}
+#ngp-settings-panel kbd{font:inherit;color:var(--ngp-fg,#eee)}
 #ngp-settings-panel .ngp-tabs{margin:8px 0 10px;gap:0}
 #ngp-settings-panel .ngp-tabs button{font-size:12px!important;padding:8px 5px!important}
 #ngp-settings-panel .ngp-home-grid{display:flex;flex-direction:column;gap:0;border-top:1px solid var(--ngp-line,#444)}

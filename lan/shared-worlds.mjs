@@ -54,6 +54,7 @@ Worker.prototype.postMessage = function(message, ...rest) {
 
 const open = document.createElement('button');
 open.textContent = 'Shared Worlds';
+open.hidden = true;
 const lanButton = document.createElement('button');
 lanButton.type = 'button';
 lanButton.className = 'ngp-worlds-button ngp-open-lan';
@@ -148,7 +149,11 @@ function renderHostControls() {
  title.disabled = unlisted.disabled = share.disabled;
  directOption.disabled = !!host || busy;
  codeLabel.hidden = !host;
- lanButton.hidden = !isWasm || !worldWorker || !!document.pointerLockElement;
+ const menu = !!window.NGP_MENU_AVAILABLE?.();
+ const paused = !!window.NGP_CHAT_STATE?.().paused;
+ open.hidden = !menu || paused;
+ lanButton.hidden = !isWasm || !worldWorker || !menu || !paused;
+ if (!menu && panel.open) panel.close();
  stop.disabled = !host;
 }
 
@@ -156,7 +161,7 @@ let guestSocket, pendingWorld, cancelJoin;
 let handoff = !isWasm && new URLSearchParams(location.search).get('shared-world');
 window.NGP_SHARED_WORLDS = {
  canHost() { return !!worldWorker; },
- openLAN() { if (!panel.open) openPanel(); },
+ openLAN() { if (!panel.open && openPanel()) refresh(); },
  menu(callback) {
   launch = callback;
   // The launcher must finish audio setup and the Skin Locker before joining.
@@ -324,7 +329,7 @@ function join(id, world, allowDirect = directOption.checked) {
    retry.hidden = false;
   }
   if (guestSocket === socket && !session) guestSocket = undefined;
-  if (!intentionalClose && !joined && !session?.started && !panel.open) panel.showModal();
+  if (!intentionalClose && !joined && !session?.started && !panel.open) openPanel();
  });
 }
 
@@ -378,12 +383,13 @@ joinForm.addEventListener('submit', async event => {
 });
 
 function openPanel() {
- document.exitPointerLock?.();
+ if (!window.NGP_MENU_AVAILABLE?.()) return false;
  panel.showModal();
+ return true;
 }
-open.addEventListener('click', () => { openPanel(); refresh(); });
+open.addEventListener('click', () => { if (openPanel()) refresh(); });
 lanButton.addEventListener('click', () => { if (!panel.open) openPanel(); });
-document.addEventListener('pointerlockchange', renderHostControls);
+document.addEventListener('ngp-screen-change', renderHostControls);
 window.addEventListener('pagehide', closeHost);
 document.body.append(open, lanButton, panel);
 renderHostControls();

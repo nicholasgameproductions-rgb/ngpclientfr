@@ -62,9 +62,41 @@ async function syncProfile(){
  if(desired){if(enabled)publishSoon();else await resume()}
 }
 function announce(){
- try{if(localStorage.getItem('ngp.connect.notice.v1'))return;localStorage.setItem('ngp.connect.notice.v1','1')}catch(_){}
- const show=()=>{if(!document.body)return;const el=document.createElement('div');el.setAttribute('role','status');el.style.cssText='position:fixed;left:12px;top:12px;max-width:min(440px,calc(100vw - 24px));z-index:2147483647;background:#252525;color:#eee;border:1px solid #777;padding:10px;font:13px Arial;line-height:1.4';const t=document.createElement('span');t.textContent='NGP Connect lists your Minecraft username publicly while online. You can go invisible at any time.';const b=document.createElement('button');b.textContent='Go invisible';b.style.cssText='margin-left:8px;cursor:pointer';b.onclick=()=>{window.NGP_PRESENCE.disable();el.remove()};const x=document.createElement('button');x.textContent='Dismiss';x.style.cssText='margin-left:8px;cursor:pointer';x.onclick=()=>el.remove();el.append(t,b,x);document.body.append(el);setTimeout(()=>el.remove(),20000)};
- if(document.body)show();else document.addEventListener('DOMContentLoaded',show,{once:true})
+ const key='ngp.connect.notice.v1';
+ try{if(localStorage.getItem(key))return}catch(_){}
+ let notice, timeout;
+ function dismiss(){
+  notice?.remove();
+  clearTimeout(timeout);
+  document.removeEventListener('ngp-screen-change',syncNotice);
+ }
+ function syncNotice(){
+  if(!window.NGP_MENU_AVAILABLE?.()){
+   if(notice)dismiss();
+   return;
+  }
+  if(notice||!document.body)return;
+  notice=document.createElement('div');
+  notice.setAttribute('role','status');
+  notice.style.cssText='position:fixed;left:12px;top:12px;max-width:min(440px,calc(100vw - 24px));z-index:2147483647;background:#252525;color:#eee;border:1px solid #777;padding:10px;font:13px Arial;line-height:1.4';
+  const text=document.createElement('span');
+  text.textContent='NGP Connect lists your Minecraft username publicly while online. You can go invisible at any time.';
+  const actions=[['Go invisible',()=>window.NGP_PRESENCE.disable()],['Dismiss',()=>{}]];
+  notice.append(text);
+  for(const [label,action] of actions){
+   const button=document.createElement('button');
+   button.type='button';
+   button.textContent=label;
+   button.style.cssText='margin-left:8px;cursor:pointer';
+   button.onclick=()=>{action();dismiss()};
+   notice.append(button);
+  }
+  (window.NGP_UI_ROOT?.()||document.body).append(notice);
+  try{localStorage.setItem(key,'1')}catch(_){}
+  timeout=setTimeout(dismiss,20000);
+ }
+ document.addEventListener('ngp-screen-change',syncNotice);
+ syncNotice();
 }
 
 function rememberVisibility(){try{localStorage.setItem(VISIBILITY,desired?'online':'invisible')}catch(_){}}

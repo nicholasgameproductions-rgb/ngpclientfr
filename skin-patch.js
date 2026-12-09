@@ -9,6 +9,9 @@ function patch(source){
  fn('FyV',s=>one(s,'case 7:FWD();if(B()){break _;}$p=8;case 8:EeS(a);','case 7:FWD();if(B()){break _;}a.k0=0;a.Rc=0;a.sv=0;a.nF=0;a.m9=0;$p=8;case 8:EeS(a);'));
  fn('ELA',s=>{if(s.split('a.tL=g;return;').length!==3)throw Error('Skin list changed');return s.replaceAll('a.tL=g;return;','a.tL=g;if(a.k0<0||a.k0>=g.data.length){a.k0=0;a.Rc=0;}return;')});
  fn('Cxr',s=>one(s,'p=20;while(p<32){q=16;while(q<40){l[p<<8|q<<2]=(-1);q=q+1|0;}p=p+1|0;}','for(var ngpR of [[0,0,32,16],[0,16,64,32],[16,48,48,64]]){for(var ngpY=ngpR[1];ngpY<ngpR[3];ngpY++){for(var ngpX=ngpR[0];ngpX<ngpR[2];ngpX++){l[(ngpY<<8)|(ngpX<<2)]=-1;}}}'));
+ // Include the title screen in the native screen-state notification.
+ fn('Hac',s=>one(s,'window.NGP_SCREEN(a.I!==null,a.b6 instanceof BDi,a.b6===null);',
+  'window.NGP_SCREEN(a.I!==null,a.b6 instanceof BDi,a.b6===null,a.b6 instanceof Im||a.b6 instanceof Vz);'));
  // Shared Worlds uses the native singleplayer login UI with a remote transport.
  fn('FEq',s=>one(s,'b=$z;b.bQ=0;c=a.S;g=new B0;d=5;',
   'b=$z;b.bQ=$rt_globals.NGP_SHARED_WORLDS?.canHost()?1:0;c=a.S;g=new B0;d=5;'));
