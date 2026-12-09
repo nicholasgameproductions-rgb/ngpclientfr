@@ -20,11 +20,16 @@ in use.
 A host generates a random 32-byte token and converts it to lowercase hex.
 The room ID is the SHA-256 hex digest of that text. The host opens
 `/v5/relay/<id>/host` over WSS, sends the token as its first frame, and waits
-for confirmation. It then publishes `{name, world}` with a Bearer token to
+for confirmation. The directory accepts listings only while that relay has an
+authenticated host connection. The host then publishes `{name, world}` with a Bearer token to
 `PUT /v5/worlds/<id>`. Listings expire after 90 seconds and are refreshed
-every 25 seconds during hosting. The host deletes its listing when it stops.
+every 25 seconds during hosting. A failed refresh retries after five seconds.
+The host and relay both remove the listing on disconnect, with expiry as a fallback.
 
-Guests open `/v5/relay/<id>/guest` and exchange game packets with the host.
+Guests open `/v5/relay/<id>/guest?ready=1` and wait for the relay to confirm
+that a guest slot is available before logging into the game. Older clients
+can continue using the same endpoint without the query parameter. An idle
+connection releases its slot after 35 seconds if it has not sent a game packet.
 Each room supports up to eight guests. Worlds and player saves stay in the
 host browser. The Worker forwards game traffic and stores the public listing
 while it is active.

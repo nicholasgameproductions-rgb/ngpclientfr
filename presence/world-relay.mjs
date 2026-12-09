@@ -14,7 +14,9 @@ export class WorldRelay {
   this.random = random;
  }
 
- acceptHost(socket, authenticate) {
+ get online() { return this.#host?.readyState === 1; }
+
+ acceptHost(socket, authenticate, onDisconnect) {
   if (this.#host || this.#authenticating) {
    socket.close(1008, 'Host already connected');
    return;
@@ -35,12 +37,21 @@ export class WorldRelay {
    const guests = Array.from(this.#guests.values());
    this.#guests.clear();
    for (const guest of guests) guest.close(1001, 'Host disconnected');
+   onDisconnect?.();
   };
   socket.addEventListener('close', disconnect);
   socket.addEventListener('error', disconnect);
   socket.addEventListener('message', async ({data}) => {
    if (!alive) return;
    if (ready) {
+    if (typeof data === 'string') {
+     let message;
+     try { if (data.length <= 100) message = JSON.parse(data); } catch {}
+     if (message?.type === 'drop' && /^[a-f0-9]{32}$/.test(message.id)) {
+      this.#guests.get(message.id)?.close(1008, 'Host rejected this connection');
+      return;
+     }
+    }
     if (!(data instanceof ArrayBuffer) || data.byteLength <= ID_LENGTH || data.byteLength > MAX_PACKET + ID_LENGTH) {
      socket.close(1003, 'Invalid relay frame');
      return;
@@ -74,9 +85,9 @@ export class WorldRelay {
   });
  }
 
- acceptGuest(socket) {
-  if (this.#host?.readyState !== 1 || this.#guests.size >= MAX_GUESTS) {
-   socket.close(1008, 'World unavailable');
+ acceptGuest(socket, confirm = false) {
+  if (!this.online || this.#guests.size >= MAX_GUESTS) {
+   socket.close(1008, this.online ? 'World is full' : 'World is no longer hosted');
    return;
   }
 
@@ -88,7 +99,9 @@ export class WorldRelay {
   }
   this.#guests.set(id, socket);
   this.#send(this.#host, JSON.stringify({type: 'join', id}));
+  const joinDeadline = setTimeout(() => socket.close(1008, 'Game login timed out'), 35000);
   const disconnect = () => {
+   clearTimeout(joinDeadline);
    if (this.#guests.get(id) !== socket) return;
    this.#guests.delete(id);
    this.#send(this.#host, JSON.stringify({type: 'leave', id}));
@@ -101,11 +114,13 @@ export class WorldRelay {
     socket.close(1003, 'Invalid game packet');
     return;
    }
+   clearTimeout(joinDeadline);
    const frame = new Uint8Array(ID_LENGTH + data.byteLength);
    frame.set(rawId);
    frame.set(new Uint8Array(data), ID_LENGTH);
    this.#send(this.#host, frame);
   });
+  if (confirm) this.#send(socket, JSON.stringify({type:'ready'}));
  }
 
  #send(socket, data) {

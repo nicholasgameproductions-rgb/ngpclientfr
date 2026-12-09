@@ -48,20 +48,24 @@ a regular tab with site storage enabled before relying on singleplayer saves.
 
 ### Shared Worlds
 
-Open a singleplayer world, press **Esc**, then select **Shared Worlds**.
-Enter a name and choose **Host publicly**. Players can find it from
-**Shared Worlds** on the title screen. Keep the host tab open while they play.
-**Stop hosting** disconnects guests. **Save and Quit** saves the host's world.
+**Host** from Singleplayer with **Esc → Shared Worlds → Host publicly**.
+Keep the world open while people play. Hosting is public and supports up to
+eight guests. **Stop hosting** disconnects guests. **Save and Quit** saves
+changes to the host's world.
 
-Hosting works from the JS and WASM launchers. Joining from WASM opens the JS
-launcher and connects after startup. That launch skips the optional Java server
-bridge. To use the bridge afterward, open the normal launcher. Shared Worlds
-assigns a temporary player name on each join, so guest
-progress does not carry across reconnects. Use a copy of a world if you want to
-keep its original terrain while playing with the public.
+**Join** from the title screen using **Shared Worlds**. WASM opens the JS
+launcher and resumes the join after startup. That launch skips the optional
+Java server bridge. Open the normal launcher to use the bridge afterward.
+Each join has a temporary player name, so guest progress does not carry
+across reconnects. You can host a copy if you want to keep the original world
+separate.
 
-The existing [NGP Presence Worker](presence/README.md#shared-worlds) must serve
-the `/v5/worlds` and relay endpoints before Shared Worlds is available online.
+If a world is full, try again once a spot opens. If it closed or timed out,
+refresh the list and have the host reopen sharing if needed. The first JS
+launch may take longer while it loads the game assets.
+
+The [NGP Presence Worker](presence/README.md#shared-worlds) serves the public
+directory and forwards game traffic. World saves stay in the host browser.
 
 ## R20 Changelog
 

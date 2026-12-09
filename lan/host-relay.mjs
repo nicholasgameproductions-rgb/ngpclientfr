@@ -24,6 +24,12 @@ export async function connectWorldHost(endpoint, worker, {name, world}) {
  socket.binaryType = 'arraybuffer';
  const channels = attachGuestChannels(worker);
  const guests = new Map();
+ function dropGuest(id) {
+  const guest = guests.get(id);
+  guests.delete(id);
+  guest?.close();
+  if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify({type:'drop',id}));
+ }
  const listing = new URL('/v5/worlds/' + id, endpoint);
  const headers = {Authorization: 'Bearer ' + token, 'Content-Type': 'application/json'};
  let heartbeat;
@@ -50,7 +56,7 @@ export async function connectWorldHost(endpoint, worker, {name, world}) {
   }, 10000);
   socket.addEventListener('close', () => {
    clearTimeout(timer);
-   clearInterval(heartbeat);
+   clearTimeout(heartbeat);
    remove();
    channels.dispose();
    guests.clear();
@@ -87,10 +93,9 @@ export async function connectWorldHost(endpoint, worker, {name, world}) {
         if (loggedIn) { channel.send(data); return; }
         const packet = new Uint8Array(data);
         // Login Start has a one-byte packet ID followed by a short ASCII name.
-        if (packet[0] !== 0 || !(packet[1] >= 1 && packet[1] <= 16) ||
+        if (packet[0] !== 0 || !(packet[1] >= 1 && packet[1] <= 64) ||
             packet.length < packet[1] + 2 || packet.length > 4096) {
-         channel.close();
-         guests.delete(message.id);
+         dropGuest(message.id);
          return;
         }
         const safeName = new TextEncoder().encode(guestName);
@@ -111,7 +116,11 @@ export async function connectWorldHost(endpoint, worker, {name, world}) {
     }
     if (!ready || !(data instanceof ArrayBuffer) || data.byteLength <= PEER_ID_BYTES) throw new Error('Invalid relay frame');
     const peer = Array.from(new Uint8Array(data, 0, PEER_ID_BYTES), byte => byte.toString(16).padStart(2, '0')).join('');
-    guests.get(peer)?.send(data.slice(PEER_ID_BYTES));
+    try {
+     guests.get(peer)?.send(data.slice(PEER_ID_BYTES));
+    } catch {
+     dropGuest(peer);
+    }
    } catch (error) {
     if (!ready) reject(error);
     close();
@@ -125,6 +134,14 @@ export async function connectWorldHost(endpoint, worker, {name, world}) {
   close();
   throw error;
  }
- heartbeat = setInterval(() => publish().catch(close), 25000);
+ function scheduleRefresh(delay) {
+  heartbeat = setTimeout(async () => {
+   if (socket.readyState !== WebSocket.OPEN) return;
+   let next = 25000;
+   try { await publish(); } catch { next = 5000; }
+   if (socket.readyState === WebSocket.OPEN) scheduleRefresh(next);
+  }, delay);
+ }
+ scheduleRefresh(25000);
  return {guestURL: guestURL.href, socket, close};
 }

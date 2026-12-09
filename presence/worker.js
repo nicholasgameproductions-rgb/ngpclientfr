@@ -8,6 +8,7 @@ const LAN_RELAYS=new Set([
  'wss://relay.shhnowisnottheti.me/',
 ]);
 const RELAY_PATH=/^\/v5\/relay\/([a-f0-9]{64})\/(host|guest)$/;
+const RELAY_STATUS=/^\/internal\/world-relay\/([a-f0-9]{64})$/;
 const ROOM_PATH=/^\/v5\/worlds\/([a-f0-9]{64})$/;
 function validWorld(data){
  return data&&nameOK(data.name)
@@ -46,6 +47,10 @@ export default {async fetch(req,env){
   }
   if((path==='/v5/worlds'&&req.method==='GET')||(room&&['PUT','DELETE'].includes(req.method))){
    if(room&&!await auth(req,room[1]))return json({error:'Unauthorized'},403);
+   if(room&&req.method==='PUT'){
+    const relay=env.PRESENCE.get(env.PRESENCE.idFromName('world-relay:'+room[1]));
+    if(!(await relay.fetch('https://internal/internal/world-relay/'+room[1])).ok)return json({error:'The host relay is offline'},409);
+   }
    const worlds=env.PRESENCE.get(env.PRESENCE.idFromName('hosted-worlds-v5'));
    return worlds.fetch(req);
   }
@@ -56,14 +61,27 @@ export default {async fetch(req,env){
 export class Presence extends DurableObject {
  #worldRelay;
  async fetch(req){
-  const relay=RELAY_PATH.exec(new URL(req.url).pathname);
+  const url=new URL(req.url);
+  if(RELAY_STATUS.test(url.pathname))return new Response(null,{status:this.#worldRelay?.online?204:404});
+  const relay=RELAY_PATH.exec(url.pathname);
   if(relay&&req.method==='GET'&&req.headers.get('Upgrade')?.toLowerCase()==='websocket'){
    this.#worldRelay??=new WorldRelay();
    const [client,server]=Object.values(new WebSocketPair());
    server.binaryType='arraybuffer';
    server.accept();
-   if(relay[2]==='host')this.#worldRelay.acceptHost(server,async token=>await hash(token)===relay[1]);
-   else this.#worldRelay.acceptGuest(server);
+   if(relay[2]==='host'){
+    let credential;
+    this.#worldRelay.acceptHost(server,async token=>{
+     if(await hash(token)!==relay[1])return false;
+     credential=token;
+     return true;
+    },()=>{
+     const directory=this.env.PRESENCE.get(this.env.PRESENCE.idFromName('hosted-worlds-v5'));
+     this.ctx.waitUntil(directory.fetch('https://internal/v5/worlds/'+relay[1],{
+      method:'DELETE',headers:{Authorization:'Bearer '+credential},
+     }).catch(()=>{}));
+    });
+   }else this.#worldRelay.acceptGuest(server,url.searchParams.get('ready')==='1');
    return new Response(null,{status:101,webSocket:client});
   }
   const path=new URL(req.url).pathname, now=Date.now(), store=this.ctx.storage;

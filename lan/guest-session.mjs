@@ -45,6 +45,7 @@ export function createGuestSession(socket, onClose, onLogin, onStop) {
  });
 
  return {
+  get started() { return started; },
   createWorker() {
    if (stopping || closed) return undefined;
    const transport = new EventTarget();

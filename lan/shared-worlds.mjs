@@ -1,5 +1,5 @@
-import {connectWorldHost} from './host-relay.mjs';
-import {createGuestSession} from './guest-session.mjs?v=3';
+import {connectWorldHost} from './host-relay.mjs?v=2';
+import {createGuestSession} from './guest-session.mjs?v=4';
 
 const root = new URL('../', import.meta.url);
 const endpoint = window.NGP_PRESENCE.endpoint;
@@ -172,16 +172,20 @@ function join(id, world) {
  status.textContent = 'Connecting to ' + world + '…';
  const url = new URL('/v5/relay/' + id + '/guest', endpoint);
  url.protocol = 'wss:';
+ url.searchParams.set('ready', '1');
  const socket = new WebSocket(url);
  socket.binaryType = 'arraybuffer';
  guestSocket = socket;
  let joined = false;
+ let startTimer;
  let closeMessage = '';
  const handshake = setTimeout(() => {
   closeMessage = 'The connection timed out. Try joining again.';
   socket.close();
  }, 30000);
- socket.addEventListener('open', () => {
+ function startGuest() {
+  clearTimeout(startTimer);
+  if (guestSocket !== socket || session || socket.readyState !== WebSocket.OPEN) return;
   if (!launch?.()) {
    closeMessage = 'Return to the title screen and try joining again.';
    socket.close();
@@ -190,12 +194,8 @@ function join(id, world) {
   session = createGuestSession(socket, () => {
    if (guestSocket !== socket) return;
    pendingWorld = undefined;
-   if (joined) {
-    // Keep handling shutdown until the native client acknowledges it.
-    setTimeout(() => {
-     if (guestSocket === socket) { session = undefined; guestSocket = undefined; }
-    }, 1500);
-   } else {
+   // If the engine has begun opening the world, keep IPC alive until it stops.
+   if (!session?.started) {
     session = undefined;
     guestSocket = undefined;
    }
@@ -209,17 +209,27 @@ function join(id, world) {
    }
   });
   pendingWorld = world;
+ }
+ socket.addEventListener('open', () => {
+  // Older deployments only send game frames, so retain a short compatibility fallback.
+  startTimer = setTimeout(startGuest, 1250);
+ });
+ socket.addEventListener('message', ({data}) => {
+  if (data === '{"type":"ready"}') startGuest();
  });
  socket.addEventListener('error', () => {
   if (!closeMessage) closeMessage = 'Could not reach the Shared Worlds relay. Try joining again.';
  });
  socket.addEventListener('close', event => {
   clearTimeout(handshake);
+  clearTimeout(startTimer);
   status.textContent = closeMessage || (joined ? 'Disconnected from the shared world.' :
-   event.code === 1008 ? 'That world is closed or full. Refresh the list and try again.' :
+   event.reason === 'World is full' ? 'This world is full. Try again when a spot opens.' :
+   event.reason === 'Host rejected this connection' ? 'The host could not accept your game login. Try joining again.' :
+   event.code === 1008 ? 'This world is no longer available. Refresh the list and try again.' :
    'The host did not finish connecting. Ask them to reopen the world and try again.');
   if (guestSocket === socket && !session) guestSocket = undefined;
-  if (!joined && !panel.open) panel.showModal();
+  if (!joined && !session?.started && !panel.open) panel.showModal();
  });
 }
 
