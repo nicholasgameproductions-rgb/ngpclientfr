@@ -9,10 +9,12 @@ const LAN_RELAYS=new Set([
 ]);
 const RELAY_PATH=/^\/v5\/relay\/([a-f0-9]{64})\/(host|guest)$/;
 const RELAY_STATUS=/^\/internal\/world-relay\/([a-f0-9]{64})$/;
+const CODE_PATH=/^\/v5\/code\/([a-f0-9]{12})$/i;
 const ROOM_PATH=/^\/v5\/worlds\/([a-f0-9]{64})$/;
 function validWorld(data){
  return data&&nameOK(data.name)
   &&typeof data.world==='string'&&data.world===data.world.trim()
+  &&(data.visibility===undefined||['public','unlisted'].includes(data.visibility))
   &&data.world.length>=1&&data.world.length<=48
   &&!/[\p{Cc}\p{Cf}§]/u.test(data.world)
 ;
@@ -29,6 +31,7 @@ export default {async fetch(req,env){
  const path=new URL(req.url).pathname;
  try{
   if(!env.PRESENCE)return json({error:'Missing presence binding'},503);
+  if(path==='/v5/features'&&req.method==='GET')return json({joinCodes:true,unlisted:true,direct:true});
   const relay=RELAY_PATH.exec(path);
   if(relay){
    if(req.method!=='GET'||req.headers.get('Upgrade')?.toLowerCase()!=='websocket')return json({error:'WebSocket required'},426);
@@ -45,8 +48,8 @@ export default {async fetch(req,env){
    if(legacy[1]&&!await auth(req,legacy[1]))return json({error:'Unauthorized'},403);
    return env.PRESENCE.get(env.PRESENCE.idFromName('hosted-worlds-v4')).fetch(req);
   }
-  if((path==='/v5/worlds'&&req.method==='GET')||(room&&['PUT','DELETE'].includes(req.method))){
-   if(room&&!await auth(req,room[1]))return json({error:'Unauthorized'},403);
+  if((req.method==='GET'&&(path==='/v5/worlds'||room||CODE_PATH.test(path)))||(room&&['PUT','DELETE'].includes(req.method))){
+   if(room&&req.method!=='GET'&&!await auth(req,room[1]))return json({error:'Unauthorized'},403);
    if(room&&req.method==='PUT'){
     const relay=env.PRESENCE.get(env.PRESENCE.idFromName('world-relay:'+room[1]));
     if(!(await relay.fetch('https://internal/internal/world-relay/'+room[1])).ok)return json({error:'The host relay is offline'},409);
@@ -94,9 +97,16 @@ export class Presence extends DurableObject {
    const rows=await store.get('directory')||{};
    return json({worlds:Object.values(rows).filter(r=>r.expires>now).map(({name,world,relay,code,expires})=>({name,world,relay,code,expires}))});
   }
-  if(path==='/v5/worlds'&&req.method==='GET'){
+  const code=CODE_PATH.exec(path), worldRoute=ROOM_PATH.exec(path);
+  if(req.method==='GET'&&(path==='/v5/worlds'||code||worldRoute)){
    const rows=await store.get('directory')||{};
-   return json({worlds:Object.entries(rows).filter(([,r])=>r.expires>now).map(([id,{name,world,expires}])=>({id,name,world,expires}))});
+   const worlds=Object.entries(rows).filter(([,r])=>r.expires>now);
+   const publicRecord=([id,{name,world,expires}])=>({id,name,world,expires});
+   if(path==='/v5/worlds')return json({worlds:worlds.filter(([,r])=>r.visibility!=='unlisted').map(publicRecord)});
+   const matches=worldRoute?worlds.filter(([id])=>id===worldRoute[1]):
+    worlds.filter(([id])=>id.startsWith(code[1].toLowerCase()));
+   if(matches.length!==1)return json({error:matches.length?'Code is ambiguous':'World not found'},matches.length?409:404);
+   return json({world:publicRecord(matches[0])});
   }
   const presence=/^\/v3\/session\/([a-f0-9]{64})$/.exec(path), room=ROOM_PATH.exec(path)||/^\/v4\/worlds\/([a-f0-9]{64})$/.exec(path), legacy=path.startsWith('/v4/');
   if(!(presence||room)||!['PUT','DELETE'].includes(req.method))return json({error:'Not found'},404);
@@ -114,7 +124,7 @@ export class Presence extends DurableObject {
     if(rows[id]&&now-rows[id].updated<5000)return json({error:'Too fast'},429);
     if(!rows[id]&&Object.keys(rows).length>=(room?WORLD_LIMIT:LIMIT))return json({error:'Directory full'},503);
     const fields=room
-     ?{name:data.name,world:data.world,...(legacy?{relay:data.relay,code:data.code}:{})}
+     ?{name:data.name,world:data.world,...(legacy?{relay:data.relay,code:data.code}:{visibility:data.visibility||'public'})}
      :{name:data.name,server:data.server};
     rows[id]={...fields,updated:now,expires:now+TTL};
    }

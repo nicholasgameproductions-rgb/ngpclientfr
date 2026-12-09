@@ -33,3 +33,15 @@ connection releases its slot after 35 seconds if it has not sent a game packet.
 Each room supports up to eight guests. Worlds and player saves stay in the
 host browser. The Worker forwards game traffic and stores the public listing
 while it is active.
+
+
+Hosts may include `visibility: "unlisted"` to hide the room from the public list.
+The code is the first 12 hex characters of the room ID. `GET /v5/code/<code>`
+looks up an active room, and `GET /v5/worlds/<id>` resolves a known room ID.
+`GET /v5/features` advertises support for unlisted rooms and direct connections.
+
+Hosts may opt in to WebRTC by sending `{type:"host",token,direct:true}`
+as the first socket frame. New clients exchange bounded signaling messages
+over that room socket. Direct connections can expose peer IP addresses.
+They try a direct data channel before falling back to the existing binary
+WebSocket relay. Either path uses the 1.12.2 game packets.

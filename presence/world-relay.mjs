@@ -3,12 +3,20 @@
 const MAX_GUESTS = 8;
 const MAX_PACKET = 2 * 1024 * 1024;
 const ID_LENGTH = 16;
+const signalPayload = value => value && typeof value === 'object' &&
+ ((['offer','answer'].includes(value.description?.type) && typeof value.description.sdp === 'string') ||
+  typeof value.candidate?.candidate === 'string');
+function readControl(data) {
+ if (typeof data !== 'string' || data.length > 24576) return null;
+ try { return JSON.parse(data); } catch { return null; }
+}
 const textId = bytes => Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
 
 export class WorldRelay {
  #host = null;
  #guests = new Map();
  #authenticating = false;
+ #direct = false;
 
  constructor(random = () => crypto.getRandomValues(new Uint8Array(ID_LENGTH))) {
   this.random = random;
@@ -45,12 +53,13 @@ export class WorldRelay {
    if (!alive) return;
    if (ready) {
     if (typeof data === 'string') {
-     let message;
-     try { if (data.length <= 100) message = JSON.parse(data); } catch {}
-     if (message?.type === 'drop' && /^[a-f0-9]{32}$/.test(message.id)) {
-      this.#guests.get(message.id)?.close(1008, 'Host rejected this connection');
-      return;
+     const message = readControl(data);
+     const guest = this.#guests.get(message?.id);
+     if (message?.type === 'drop') guest?.close(1008, 'Host rejected this connection');
+     else if (this.#direct && message?.type === 'rtc' && signalPayload(message.signal)) {
+      this.#send(guest, JSON.stringify({type:'rtc',signal:message.signal}));
      }
+     return;
     }
     if (!(data instanceof ArrayBuffer) || data.byteLength <= ID_LENGTH || data.byteLength > MAX_PACKET + ID_LENGTH) {
      socket.close(1003, 'Invalid relay frame');
@@ -60,14 +69,16 @@ export class WorldRelay {
     this.#send(this.#guests.get(id), data.slice(ID_LENGTH));
     return;
    }
-   if (started || typeof data !== 'string' || !/^[a-f0-9]{64}$/.test(data)) {
+   const options = readControl(data);
+   const token = options?.type === 'host' ? options.token : data;
+   if (started || typeof token !== 'string' || !/^[a-f0-9]{64}$/.test(token)) {
     socket.close(1008, 'Invalid authentication');
     return;
    }
    started = true;
    let authenticated = false;
    try {
-    authenticated = await authenticate(data);
+    authenticated = await authenticate(token);
    } catch {
     socket.close(1011, 'Authentication unavailable');
     return;
@@ -80,6 +91,7 @@ export class WorldRelay {
    clearTimeout(timer);
    this.#authenticating = false;
    this.#host = socket;
+   this.#direct = options?.direct === true;
    ready = true;
    this.#send(socket, JSON.stringify({type: 'ready'}));
   });
@@ -110,6 +122,15 @@ export class WorldRelay {
   socket.addEventListener('error', disconnect);
   socket.addEventListener('message', ({data}) => {
    if (this.#guests.get(id) !== socket) return;
+   if (typeof data === 'string') {
+    const message = readControl(data);
+    if (this.#direct && message?.type === 'rtc' && signalPayload(message.signal)) {
+     this.#send(this.#host, JSON.stringify({type:'rtc',id,signal:message.signal}));
+    } else if (message?.type === 'direct') {
+     clearTimeout(joinDeadline);
+    }
+    return;
+   }
    if (!(data instanceof ArrayBuffer) || !data.byteLength || data.byteLength > MAX_PACKET) {
     socket.close(1003, 'Invalid game packet');
     return;
@@ -120,7 +141,7 @@ export class WorldRelay {
    frame.set(new Uint8Array(data), ID_LENGTH);
    this.#send(this.#host, frame);
   });
-  if (confirm) this.#send(socket, JSON.stringify({type:'ready'}));
+  if (confirm) this.#send(socket, JSON.stringify({type:'ready',direct:this.#direct}));
  }
 
  #send(socket, data) {

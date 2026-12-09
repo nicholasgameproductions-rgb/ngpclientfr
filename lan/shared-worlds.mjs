@@ -1,4 +1,5 @@
-import {connectWorldHost} from './host-relay.mjs?v=2';
+import {connectWorldHost} from './host-relay.mjs?v=3';
+import {createDirectPeer} from './direct-peer.mjs';
 import {createGuestSession} from './guest-session.mjs?v=4';
 
 const root = new URL('../', import.meta.url);
@@ -53,12 +54,31 @@ Worker.prototype.postMessage = function(message, ...rest) {
 
 const open = document.createElement('button');
 open.textContent = 'Shared Worlds';
+const lanButton = document.createElement('button');
+lanButton.type = 'button';
+lanButton.className = 'ngp-worlds-button ngp-open-lan';
+lanButton.textContent = 'Open to LAN';
+lanButton.hidden = true;
 open.className = 'ngp-worlds-button';
 const panel = document.createElement('dialog');
 panel.className = 'ngp-worlds-dialog';
-panel.innerHTML = '<h2>Shared Worlds</h2><p role="status"></p><label>World name <input maxlength="48" autofocus></label><div class="ngp-worlds-actions"></div><ul></ul>';
+panel.innerHTML = `
+ <h2>Shared Worlds</h2><p role="status"></p>
+ <section data-host-controls>
+  <label>World name <input maxlength="48" autofocus></label>
+  <label><input type="checkbox" data-unlisted> Unlisted (join by code)</label>
+  <p data-world-code hidden></p>
+ </section>
+ <label><input type="checkbox" data-direct> Allow direct connections (shares your IP with peers)</label>
+ <div class="ngp-worlds-actions"></div>
+ <form data-join-code><label>Join code <input maxlength="12" autocomplete="off" spellcheck="false" required></label>
+ <button type="submit">Join by code</button></form><ul></ul>`;
 const status = panel.querySelector('[role=status]');
-const title = panel.querySelector('input');
+const title = panel.querySelector('input[autofocus]');
+const unlisted = panel.querySelector('[data-unlisted]');
+const directOption = panel.querySelector('[data-direct]');
+const codeLabel = panel.querySelector('[data-world-code]');
+const joinForm = panel.querySelector('[data-join-code]');
 const actions = panel.querySelector('.ngp-worlds-actions');
 const list = panel.querySelector('ul');
 
@@ -76,7 +96,7 @@ function button(label, onClick, container = actions) {
  return element;
 }
 
-const share = button('Host publicly', async () => {
+const share = button('Start shared world', async () => {
  if (!worldWorker || busy || host) return;
  const worker = worldWorker;
  const name = window.NGP_PRESENCE.name;
@@ -86,7 +106,7 @@ const share = button('Host publicly', async () => {
  renderHostControls();
  try {
   if (requestedPause) setWorkerPaused(worker, false);
-  const connection = await connectWorldHost(endpoint, worker, {name, world});
+  const connection = await connectWorldHost(endpoint, worker, {name, world, visibility:unlisted.checked?'unlisted':'public', direct:directOption.checked});
   if (worldWorker !== worker) { connection.close(); return; }
   host = connection;
   connection.socket.addEventListener('close', () => {
@@ -96,7 +116,9 @@ const share = button('Host publicly', async () => {
    status.textContent = 'The relay disconnected.';
    renderHostControls();
   });
-  status.textContent = 'Your world is public. Keep it open while people play.';
+  status.textContent = unlisted.checked ? 'Your world is unlisted. Keep it open while people play.' :
+   'Your world is public. Keep it open while people play.';
+  codeLabel.textContent = 'Join code ' + connection.code;
  } catch (error) {
   if (worldWorker === worker && requestedPause) setWorkerPaused(worker, true);
   status.textContent = error.message;
@@ -118,13 +140,18 @@ button('Close', () => panel.close());
 
 function renderHostControls() {
  share.disabled = !worldWorker || !!host || busy;
- title.disabled = share.disabled;
+ title.disabled = unlisted.disabled = share.disabled;
+ directOption.disabled = !!host || busy;
+ codeLabel.hidden = !host;
+ lanButton.hidden = !isWasm || !worldWorker || !!document.pointerLockElement;
  stop.disabled = !host;
 }
 
 let guestSocket, pendingWorld;
 let handoff = !isWasm && new URLSearchParams(location.search).get('shared-world');
 window.NGP_SHARED_WORLDS = {
+ canHost() { return !!worldWorker; },
+ openLAN() { if (!panel.open) openPanel(); },
  menu(callback) {
   launch = callback;
   // The launcher must finish audio setup and the Skin Locker before joining.
@@ -133,6 +160,8 @@ window.NGP_SHARED_WORLDS = {
   handoff = null;
   const url = new URL(location.href);
   url.searchParams.delete('shared-world');
+  directOption.checked = url.searchParams.get('direct-world') === '1';
+  url.searchParams.delete('direct-world');
   history.replaceState(history.state, '', url);
   queueMicrotask(() => {
    if (!panel.open) openPanel();
@@ -161,6 +190,7 @@ function join(id, world) {
   const url = new URL('files/1_1UT13/JS/', root);
   for (const [key, value] of new URLSearchParams(location.search)) url.searchParams.append(key, value);
   url.searchParams.set('shared-world', id);
+  url.searchParams.set('direct-world', directOption.checked ? '1' : '0');
   location.href = url;
   return;
  }
@@ -178,12 +208,22 @@ function join(id, world) {
  guestSocket = socket;
  let joined = false;
  let startTimer;
+ let direct, offerStarted = false;
+ const wire = new EventTarget();
+ let usingDirect = false;
  let closeMessage = '';
  const handshake = setTimeout(() => {
   closeMessage = 'The connection timed out. Try joining again.';
   socket.close();
  }, 30000);
- function startGuest() {
+ Object.defineProperty(wire, 'readyState', {get: () => socket.readyState});
+ wire.send = buffer => {
+  if (!usingDirect) socket.send(buffer);
+  else if (!direct?.send(buffer)) socket.close(4001, 'Direct connection lost');
+ };
+ wire.close = () => socket.close();
+
+ function startGuest(useDirect = false) {
   clearTimeout(startTimer);
   if (guestSocket !== socket || session || socket.readyState !== WebSocket.OPEN) return;
   if (!launch?.()) {
@@ -191,7 +231,10 @@ function join(id, world) {
    socket.close();
    return;
   }
-  session = createGuestSession(socket, () => {
+  usingDirect = useDirect;
+  if (usingDirect) socket.send(JSON.stringify({type:'direct'}));
+  else direct?.close();
+  session = createGuestSession(wire, () => {
    if (guestSocket !== socket) return;
    pendingWorld = undefined;
    // If the engine has begun opening the world, keep IPC alive until it stops.
@@ -212,15 +255,39 @@ function join(id, world) {
  }
  socket.addEventListener('open', () => {
   // Older deployments only send game frames, so retain a short compatibility fallback.
-  startTimer = setTimeout(startGuest, 1250);
+  startTimer = setTimeout(() => startGuest(), 1250);
  });
  socket.addEventListener('message', ({data}) => {
-  if (data === '{"type":"ready"}') startGuest();
+  if (data instanceof ArrayBuffer) {
+   if (!usingDirect) wire.dispatchEvent(new MessageEvent('message', {data}));
+   return;
+  }
+  let message;
+  try { message = JSON.parse(data); } catch { return; }
+  if (message?.type === 'ready' && !offerStarted && !session) {
+   offerStarted = true;
+   if (!directOption.checked || !message.direct || typeof RTCPeerConnection === 'undefined') { startGuest(); return; }
+   clearTimeout(startTimer);
+   startTimer = setTimeout(() => startGuest(), 2200);
+   try {
+    direct = createDirectPeer({
+     offer:true,
+     signal: signal => {
+      if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify({type:'rtc',signal}));
+     },
+     receive: data => wire.dispatchEvent(new MessageEvent('message', {data})),
+     opened: () => startGuest(true),
+     failed: () => { if (usingDirect) socket.close(4001, 'Direct connection lost'); else startGuest(); },
+    });
+   } catch { startGuest(); }
+  } else if (message?.type === 'rtc') direct?.accept(message.signal);
  });
  socket.addEventListener('error', () => {
   if (!closeMessage) closeMessage = 'Could not reach the Shared Worlds relay. Try joining again.';
  });
  socket.addEventListener('close', event => {
+  direct?.close();
+  wire.dispatchEvent(new Event('close'));
   clearTimeout(handshake);
   clearTimeout(startTimer);
   status.textContent = closeMessage || (joined ? 'Disconnected from the shared world.' :
@@ -250,7 +317,9 @@ async function refresh(autoJoinId) {
    list.append(row);
   }
   if (typeof autoJoinId === 'string') {
-   const selected = worlds.find(world => world.id === autoJoinId);
+   const selected = worlds.find(world => world.id === autoJoinId) ||
+    await lookup('/v5/worlds/' + autoJoinId);
+   if (generation !== refreshGeneration) return;
    if (selected) join(selected.id, selected.world);
    else status.textContent = 'That world is no longer listed. Choose another world or refresh.';
   }
@@ -259,11 +328,34 @@ async function refresh(autoJoinId) {
  }
 }
 
+async function lookup(path) {
+ const response = await fetch(new URL(path, endpoint), {cache:'no-store',signal:AbortSignal.timeout(8000)});
+ if (response.status === 404) return null;
+ if (!response.ok) throw new Error('Could not look up this world. Try again.');
+ return (await response.json()).world;
+}
+
+joinForm.addEventListener('submit', async event => {
+ event.preventDefault();
+ const code = joinForm.querySelector('input').value.trim().toLowerCase();
+ if (!/^[a-f0-9]{12}$/.test(code)) { status.textContent = 'Enter the 12-character join code.'; return; }
+ status.textContent = 'Checking join code…';
+ try {
+  const room = await lookup('/v5/code/' + code);
+  if (room) join(room.id, room.world);
+  else status.textContent = 'That code is unavailable. Check it with your host.';
+ } catch (error) {
+  status.textContent = error.message;
+ }
+});
+
 function openPanel() {
  document.exitPointerLock?.();
  panel.showModal();
 }
 open.addEventListener('click', () => { openPanel(); refresh(); });
+lanButton.addEventListener('click', () => { if (!panel.open) openPanel(); });
+document.addEventListener('pointerlockchange', renderHostControls);
 window.addEventListener('pagehide', closeHost);
-document.body.append(open, panel);
+document.body.append(open, lanButton, panel);
 renderHostControls();

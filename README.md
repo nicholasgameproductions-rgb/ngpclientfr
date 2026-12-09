@@ -48,14 +48,22 @@ a regular tab with site storage enabled before relying on singleplayer saves.
 
 ### Shared Worlds
 
-**Host** from Singleplayer with **Esc → Shared Worlds → Host publicly**.
-Keep the world open while people play. Hosting is public and supports up to
-eight guests. **Stop hosting** disconnects guests. **Save and Quit** saves
-changes to the host's world.
+**Host** from Singleplayer with **Esc → Open to LAN → Start shared world**.
+On WASM, use the launcher’s **Open to LAN** button beside the game. Choose
+**Unlisted** to keep the world off the public list and share its join code.
+Keep your tab open while guests play. **Stop hosting** disconnects guests.
+**Save and Quit** saves the host's world.
 
-**Join** from the title screen using **Shared Worlds**. WASM opens the JS
-launcher and resumes the join after startup. That launch skips the optional
-Java server bridge. Open the normal launcher to use the bridge afterward.
+**Join** from **Shared Worlds** on the title screen. Pick a listed world or
+enter the host's 12-character code. WASM opens the JS launcher and resumes
+the join after startup. That launch skips the optional Java server bridge.
+Open the normal launcher to use the bridge afterward.
+
+Both players can choose **Allow direct connections** to try WebRTC. This can expose
+peer IP addresses. If the network blocks WebRTC, the NGP relay carries game
+traffic automatically. Leaving this option off uses the relay from the start. The game and
+world format are still 1.12.2. NGP join codes work between NGP launchers.
+
 Each join has a temporary player name, so guest progress does not carry
 across reconnects. You can host a copy if you want to keep the original world
 separate.

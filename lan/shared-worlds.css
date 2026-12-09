@@ -26,3 +26,7 @@
 .ngp-worlds-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 .ngp-worlds-dialog ul { padding-left: 20px; }
 .ngp-worlds-dialog li { margin: 6px 0; overflow-wrap: anywhere; }
+.ngp-open-lan { bottom: 150px; }
+.ngp-worlds-dialog input[type="checkbox"] { display: inline-block; width: auto; margin: 0 4px 12px 0; }
+.ngp-worlds-dialog [data-join-code] { margin-top: 14px; }
+.ngp-worlds-dialog [data-world-code] { user-select: all; }

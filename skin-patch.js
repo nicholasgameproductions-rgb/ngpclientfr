@@ -10,6 +10,10 @@ function patch(source){
  fn('ELA',s=>{if(s.split('a.tL=g;return;').length!==3)throw Error('Skin list changed');return s.replaceAll('a.tL=g;return;','a.tL=g;if(a.k0<0||a.k0>=g.data.length){a.k0=0;a.Rc=0;}return;')});
  fn('Cxr',s=>one(s,'p=20;while(p<32){q=16;while(q<40){l[p<<8|q<<2]=(-1);q=q+1|0;}p=p+1|0;}','for(var ngpR of [[0,0,32,16],[0,16,64,32],[16,48,48,64]]){for(var ngpY=ngpR[1];ngpY<ngpR[3];ngpY++){for(var ngpX=ngpR[0];ngpX<ngpR[2];ngpX++){l[(ngpY<<8)|(ngpX<<2)]=-1;}}}'));
  // Shared Worlds uses the native singleplayer login UI with a remote transport.
+ fn('FEq',s=>one(s,'b=$z;b.bQ=0;c=a.S;g=new B0;d=5;',
+  'b=$z;b.bQ=$rt_globals.NGP_SHARED_WORLDS?.canHost()?1:0;c=a.S;g=new B0;d=5;'));
+ fn('GBt',s=>one(s,'case 7:b=new Fn;Bi(b,C(11207));J(b);',
+  'case 7:$rt_globals.NGP_SHARED_WORLDS?.openLAN();return;'));
  fn('Dzw',s=>one(s,'b.postMessage({ch:c,dat:d});',
   'if(!window.NGP_SHARED_WORLDS?.send(b,c,d))b.postMessage({ch:c,dat:d});'));
  // A remote guest needs the IPC channel but no local world engine.

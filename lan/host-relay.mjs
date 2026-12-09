@@ -1,3 +1,4 @@
+import {createDirectPeer} from './direct-peer.mjs';
 import { attachGuestChannels } from './worker-channels.mjs';
 
 const PEER_ID_BYTES = 16;
@@ -9,8 +10,14 @@ function tagPacket(id, packet) {
  return bytes;
 }
 
-export async function connectWorldHost(endpoint, worker, {name, world}) {
+export async function connectWorldHost(endpoint, worker, {name, world, visibility, direct}) {
  if (!/^[A-Za-z0-9_]{1,16}$/.test(name)) throw new TypeError('A valid host name is required');
+ if (visibility === 'unlisted' || direct) {
+  const features = await fetch(new URL('/v5/features', endpoint), {cache:'no-store',signal:AbortSignal.timeout(6000)});
+  const options = features.ok && await features.json();
+  if (visibility === 'unlisted' && !options?.unlisted) throw new Error('Unlisted worlds are unavailable on this relay.');
+  if (direct && !options?.direct) throw new Error('Direct connections are unavailable on this relay.');
+ }
  const token = Array.from(crypto.getRandomValues(new Uint8Array(32)), byte => byte.toString(16).padStart(2, '0')).join('');
  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token));
  const id = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
@@ -35,7 +42,7 @@ export async function connectWorldHost(endpoint, worker, {name, world}) {
  let heartbeat;
  let published = false;
  const publish = async () => {
-  const response = await fetch(listing, {method:'PUT', headers, body:JSON.stringify({name,world}), signal:AbortSignal.timeout(8000)});
+  const response = await fetch(listing, {method:'PUT', headers, body:JSON.stringify({name,world,visibility}), signal:AbortSignal.timeout(8000)});
   if (!response.ok) throw new Error('Unable to list world (HTTP ' + response.status + ')');
   published = true;
   if (socket.readyState !== WebSocket.OPEN) {
@@ -58,11 +65,12 @@ export async function connectWorldHost(endpoint, worker, {name, world}) {
    clearTimeout(timer);
    clearTimeout(heartbeat);
    remove();
+   for (const guest of guests.values()) guest.close();
    channels.dispose();
    guests.clear();
    if (!ready) reject(new Error('World relay closed before hosting started'));
   }, {once: true});
-  socket.addEventListener('open', () => socket.send(token), {once: true});
+  socket.addEventListener('open', () => socket.send(direct ? JSON.stringify({type:'host',token,direct:true}) : token), {once: true});
   socket.addEventListener('error', () => {
    if (!ready) reject(new Error('Unable to connect to the world relay'));
    close();
@@ -82,13 +90,36 @@ export async function connectWorldHost(endpoint, worker, {name, world}) {
       const guestName = 'G_' + message.id.slice(0,14);
       if (guestName.toLowerCase() === name.toLowerCase()) throw new Error('Guest name conflicts with the host');
       let loggedIn = false;
+      let direct, usingDirect = false;
       const channel = channels.open(message.id, packet => {
+       if (usingDirect) {
+        if (!direct?.send(packet)) dropGuest(message.id);
+        return;
+       }
        if (socket.readyState !== WebSocket.OPEN) return;
        if (socket.bufferedAmount > 4 * 1024 * 1024) { close(); return; }
        socket.send(tagPacket(message.id, packet));
       });
       guests.set(message.id,{
-       close: channel.close,
+       close() { direct?.close(); channel.close(); },
+       negotiate(signal) {
+        if (loggedIn || typeof RTCPeerConnection === 'undefined') return;
+        direct ??= createDirectPeer({
+         offer:false,
+         signal: signal => {
+          if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify({type:'rtc',id:message.id,signal}));
+         },
+         receive: data => {
+          const guest = guests.get(message.id);
+          if (!guest || (loggedIn && !usingDirect)) return;
+          usingDirect = true;
+          try { guest.send(data); } catch { dropGuest(message.id); }
+         },
+         opened() {},
+         failed() { if (usingDirect) dropGuest(message.id); },
+        });
+        direct.accept(signal);
+       },
        send(data) {
         if (loggedIn) { channel.send(data); return; }
         const packet = new Uint8Array(data);
@@ -108,6 +139,8 @@ export async function connectWorldHost(endpoint, worker, {name, world}) {
         loggedIn = true;
        },
       });
+     } else if (message.type === 'rtc') {
+      try { guests.get(message.id)?.negotiate(message.signal); } catch {}
      } else if (message.type === 'leave') {
       guests.get(message.id)?.close();
       guests.delete(message.id);
@@ -143,5 +176,5 @@ export async function connectWorldHost(endpoint, worker, {name, world}) {
   }, delay);
  }
  scheduleRefresh(25000);
- return {guestURL: guestURL.href, socket, close};
+ return {code:id.slice(0,12).toUpperCase(), guestURL: guestURL.href, socket, close};
 }
