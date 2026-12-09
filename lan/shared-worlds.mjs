@@ -1,5 +1,5 @@
 import {connectWorldHost} from './host-relay.mjs';
-import {createGuestSession} from './guest-session.mjs?v=2';
+import {createGuestSession} from './guest-session.mjs?v=3';
 
 const root = new URL('../', import.meta.url);
 const endpoint = window.NGP_PRESENCE.endpoint;
@@ -140,6 +140,7 @@ window.NGP_SHARED_WORLDS = {
   });
  },
  pending() { return pendingWorld !== undefined; },
+ guestWorker() { return session?.createWorker(); },
  take() {
   const world = pendingWorld;
   pendingWorld = undefined;
@@ -187,6 +188,7 @@ function join(id, world) {
    return;
   }
   session = createGuestSession(socket, () => {
+   if (guestSocket !== socket) return;
    pendingWorld = undefined;
    if (joined) {
     // Keep handling shutdown until the native client acknowledges it.
@@ -200,6 +202,11 @@ function join(id, world) {
   }, () => {
    joined = true;
    clearTimeout(handshake);
+  }, () => {
+   if (guestSocket === socket) {
+    session = undefined;
+    guestSocket = undefined;
+   }
   });
   pendingWorld = world;
  });

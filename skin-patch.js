@@ -12,9 +12,16 @@ function patch(source){
  // Shared Worlds uses the native singleplayer login UI with a remote transport.
  fn('Dzw',s=>one(s,'b.postMessage({ch:c,dat:d});',
   'if(!window.NGP_SHARED_WORLDS?.send(b,c,d))b.postMessage({ch:c,dat:d});'));
+ // A remote guest needs the IPC channel but no local world engine.
+ fn('FP8',s=>one(s,'case 2:$z=C73();', 'case 2:e=$rt_globals.NGP_SHARED_WORLDS?.guestWorker();'+
+  'if(e){Idz=e;F_S(e,Dm(new A4z,"onMessage"));e.ready();return;}'+
+  '$z=C73();'));
+ fn('GM1',s=>one(s,'case 252:b=IpJ;',
+  'case 252:if(Idz?.ngpGuest){Idz.terminate();Idz=null;IpL.bdi=0;Iih=-2;IpN=1;break a;}b=IpJ;'));
  fn('Guf',s=>one(s,'case 0:e=a.f;', 'case 200:GM_(0);if(B()){break _;}return;'+
   'case 201:EAD(e,f,f,null);if(B()){break _;}return;'+
   'case 0:e=a.f;var shared=window.NGP_SHARED_WORLDS;'+
+  'if(Iih===0&&Idz?.ngpGuest&&Idz.finished){Idz.terminate();Idz=null;Iih=-2;}'+
   'if(shared){shared.menu(function(){return a.f.b6===a&&(Iih===0||Iih===-2);});'+
   'if(shared.pending()){if(Iih===-2){$p=200;continue _;}'+
   'if(Iih===0){f=$rt_str(shared.take());$p=201;continue _;}}}'));

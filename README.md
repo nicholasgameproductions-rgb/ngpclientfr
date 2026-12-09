@@ -54,7 +54,9 @@ Enter a name and choose **Host publicly**. Players can find it from
 **Stop hosting** disconnects guests. **Save and Quit** saves the host's world.
 
 Hosting works from the JS and WASM launchers. Joining from WASM opens the JS
-launcher. Shared Worlds assigns a temporary player name on each join, so guest
+launcher and connects after startup. That launch skips the optional Java server
+bridge. To use the bridge afterward, open the normal launcher. Shared Worlds
+assigns a temporary player name on each join, so guest
 progress does not carry across reconnects. Use a copy of a world if you want to
 keep its original terrain while playing with the public.
 
