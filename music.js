@@ -231,6 +231,11 @@ const expansion=[
     "id": "track-144",
     "title": "Aria Math - bxkq, HARDX",
     "file": "track-144.m4a"
+  },
+  {
+    "id": "track-145",
+    "title": "i love u. - slowed + reverb - wiv",
+    "file": "track-145.mp3"
   }
 ];
 const base=new URL('music/',document.currentScript?.src||document.baseURI);
