@@ -53,6 +53,7 @@ Worker.prototype.postMessage = function(message, ...rest) {
 };
 
 const open = document.createElement('button');
+open.type = 'button';
 open.textContent = 'Shared Worlds';
 open.hidden = true;
 const lanButton = document.createElement('button');
@@ -63,6 +64,7 @@ lanButton.hidden = true;
 open.className = 'ngp-worlds-button';
 const panel = document.createElement('dialog');
 panel.className = 'ngp-worlds-dialog';
+panel.setAttribute('aria-label','Shared Worlds');
 panel.innerHTML = `
  <h2>Shared Worlds</h2><p role="status"></p>
  <section data-host-controls>
@@ -151,8 +153,9 @@ function renderHostControls() {
  codeLabel.hidden = !host;
  const menu = !!window.NGP_MENU_AVAILABLE?.();
  const paused = !!window.NGP_CHAT_STATE?.().paused;
- open.hidden = !menu || paused;
- lanButton.hidden = !isWasm || !worldWorker || !menu || !paused;
+ const keyboard = !!window.NGP_KEYBOARD?.visible;
+ open.hidden = !menu || paused || keyboard;
+ lanButton.hidden = !isWasm || !worldWorker || !menu || !paused || keyboard;
  if (!menu && panel.open) panel.close();
  stop.disabled = !host;
 }
@@ -345,7 +348,13 @@ async function refresh(autoJoinId) {
   if (!host && !failedJoin) status.textContent = worlds.length ? 'Join a public world.' : worldWorker ? 'No worlds are being hosted.' : 'Open a singleplayer world to host.';
   for (const {id, name, world} of worlds) {
    const row = document.createElement('li');
-   row.append(document.createTextNode(world + ' · ' + name + ' '));
+   const details = document.createElement('span');
+   const title = document.createElement('strong');
+   const owner = document.createElement('small');
+   title.textContent = world;
+   owner.textContent = name;
+   details.append(title, owner);
+   row.append(details);
    button('Join', () => join(id, world), row);
    list.append(row);
   }
@@ -384,6 +393,9 @@ joinForm.addEventListener('submit', async event => {
 
 function openPanel() {
  if (!window.NGP_MENU_AVAILABLE?.()) return false;
+ window.NGP_CLOSE_SETTINGS?.();
+ window.NGP_CLOSE_MUSIC?.();
+ window.NGP_CLOSE_FRIENDS?.();
  panel.showModal();
  return true;
 }
@@ -391,5 +403,7 @@ open.addEventListener('click', () => { if (openPanel()) refresh(); });
 lanButton.addEventListener('click', () => { if (!panel.open) openPanel(); });
 document.addEventListener('ngp-screen-change', renderHostControls);
 window.addEventListener('pagehide', closeHost);
-document.body.append(open, lanButton, panel);
+document.addEventListener('ngp-panel-change', renderHostControls);
+(window.NGP_MENU_DOCK?.()||document.body).append(open, lanButton);
+(window.NGP_UI_ROOT?.()||document.body).append(panel);
 renderHostControls();

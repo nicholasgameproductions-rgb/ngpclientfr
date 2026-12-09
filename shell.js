@@ -1,7 +1,7 @@
 /* NGP shell: fullscreen-safe controls and input keyboard. */
 (function(){
 'use strict';
-const ids=['ngp-settings-btn','ngp-settings-panel','ngp-friends-controls','ngp-music-controls','ngp-pad-cursor','ngp-keyboard','ngp-controller-help'];
+const ids=['ngp-menu-dock','ngp-settings-panel','ngp-pad-cursor','ngp-keyboard','ngp-controller-help'];
 function gameElement(el){return el instanceof Element&&(el.id==='game_frame'||!!el.closest('#game_frame'))}
 for(const prop of ['requestFullscreen','webkitRequestFullscreen','webkitRequestFullScreen','mozRequestFullScreen','msRequestFullscreen']){
  const original=Element.prototype[prop];if(typeof original!=='function')continue;
@@ -11,6 +11,19 @@ function root(){const el=document.fullscreenElement||document.webkitFullscreenEl
 function relocate(){const target=root();if(!target)return;for(const id of ids){const el=document.getElementById(id);if(el&&el.parentElement!==target)target.append(el)}}
 for(const event of ['fullscreenchange','webkitfullscreenchange','mozfullscreenchange','MSFullscreenChange'])document.addEventListener(event,()=>{relocate();document.dispatchEvent(new Event('ngp-screen-change'))});
 window.NGP_UI_ROOT=root;
+window.NGP_MENU_DOCK=()=>{
+ let dock=document.getElementById('ngp-menu-dock');
+ if(!dock){
+  dock=document.createElement('nav');
+  dock.id='ngp-menu-dock';
+  dock.setAttribute('aria-label','NGP client controls');
+  for(const event of ['mousedown','mouseup','pointerdown','pointerup','touchstart','touchend','click','dblclick','wheel']){
+   dock.addEventListener(event,e=>e.stopPropagation());
+  }
+  root().append(dock);
+ }
+ return dock;
+};
 window.NGP_FULLSCREEN=async()=>{try{if(document.fullscreenElement||document.webkitFullscreenElement){const exit=document.exitFullscreen||document.webkitExitFullscreen;await exit.call(document)}else{const enter=document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen;if(!enter)throw Error('Fullscreen is unavailable');await enter.call(document.documentElement)}}catch(e){throw Error(e.message||'Fullscreen failed')}};
 let keyboard=null,target=null,kind='native',buffer='',shift=false,opening=false,sending=false,returnFocus=null,chatOpened=false,openGeneration=0,draft='',chatCanvas=null;
 const rows=['1234567890','qwertyuiop','asdfghjkl','zxcvbnm','/!?.:,_-@#'];

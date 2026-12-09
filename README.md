@@ -16,18 +16,19 @@ A custom Eaglercraft 1.12.2 client developed and maintained by **nicholasgp** un
 
 ## Graphics & Music
 
-**Settings**, **Music** and **Friends** are available on the title screen and
-when you press **Esc** to pause, including in fullscreen. They close when you
-leave those menus. Inventory and chat stay clear of the settings overlays.
+The bottom-right bar holds **Settings**, **Music**, **Friends** and **Shared Worlds**.
+It appears on the title screen and when you press **Esc** to pause, including
+in fullscreen. The panels close when you leave those menus.
 
 - **F8** or **Alt + P** opens Settings.
 - **Alt + M** opens Music. Playback continues when you return to the game.
 - **Alt + F** opens Friends.
 - **View + Menu** on a controller opens Settings.
 
-Settings remembers the last tab you used until you reload. Open **General**
-for Shared Worlds and the shortcut list. **T** and **F9** still work for chat
-during gameplay.
+Settings remembers the last tab you used until you reload. **General** lists
+the shortcuts and has buttons for fullscreen and the on-screen keyboard.
+In Music, **Show current song** jumps back to the playing or selected track.
+Skipping songs while paused keeps the player paused.
 
 Potato and Ultra Potato use low native game options, frame-rate caps and bounded device-pixel-ratio scaling. Ultra uses two chunks and a maximum 72% render scale (minimum useful framebuffer bounds may raise the scale). Settings require restart; theme changes apply immediately.
 

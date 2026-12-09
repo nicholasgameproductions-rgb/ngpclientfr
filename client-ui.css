@@ -1,25 +1,80 @@
-/* NGP R20 — compact in-game menus. */
-#ngp-settings-btn{top:auto;bottom:47px;right:12px;width:116px;min-width:0;height:31px;font:13px Arial,sans-serif;box-shadow:none;border-radius:2px;background:var(--ngp-button,#555);border:1px solid var(--ngp-line,#777);border-bottom-color:#222;border-right-color:#222;text-shadow:1px 1px #222}
-#ngp-settings-panel{top:auto;right:12px;bottom:12px;width:min(470px,calc(100vw - 24px));max-height:calc(100dvh - 24px);border-radius:2px;padding:13px;box-shadow:0 4px 16px #000a}
-#ngp-settings-panel .ngp-header{padding-bottom:9px;border-bottom:1px solid var(--ngp-line,#444)}
-#ngp-settings-panel h2{font-size:15px;letter-spacing:0;font-weight:600;padding:0}
-#ngp-settings-panel .ngp-heading-sub{font-size:11px;color:var(--ngp-muted,#999);font-weight:400}
-#ngp-settings-panel button{border-radius:2px;min-height:30px;text-shadow:none}
-#ngp-settings-panel .ngp-quick{gap:4px;margin:9px 0 6px}
-#ngp-settings-panel .ngp-quick button{font-size:12px}
-#ngp-settings-panel .ngp-shortcut-list{margin-top:14px;color:var(--ngp-muted,#bbb)}
-#ngp-settings-panel .ngp-shortcut-list summary{cursor:pointer}
-#ngp-settings-panel .ngp-shortcut-list ul{display:grid;gap:6px;margin:10px 0;padding-left:18px}
-#ngp-settings-panel kbd{font:inherit;color:var(--ngp-fg,#eee)}
-#ngp-settings-panel .ngp-tabs{margin:8px 0 10px;gap:0}
-#ngp-settings-panel .ngp-tabs button{font-size:12px!important;padding:8px 5px!important}
-#ngp-settings-panel .ngp-home-grid{display:flex;flex-direction:column;gap:0;border-top:1px solid var(--ngp-line,#444)}
-#ngp-settings-panel .ngp-home-grid button{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;padding:10px 3px!important;border:0;border-bottom:1px solid var(--ngp-line,#444);background:transparent!important;border-radius:0}
-#ngp-settings-panel .ngp-home-grid button:hover,#ngp-settings-panel .ngp-home-grid button:focus-visible{background:var(--ngp-button,#353535)!important}
-#ngp-settings-panel .ngp-home-grid small{margin:0!important;text-align:right}
-#ngp-settings-panel .ngp-home-grid strong{font-size:13px;font-weight:600}
-#ngp-settings-panel .ngp-footer{margin-top:10px}
-#ngp-settings-panel #ngp-apply{background:var(--ngp-accent,#ddd);color:#161616;border-color:transparent}
+/* NGP title and pause menus */
+#ngp-menu-dock {
+ --ngp-menu-right: max(12px, env(safe-area-inset-right));
+ --ngp-menu-bottom: max(12px, env(safe-area-inset-bottom));
+ --ngp-panel-bottom: calc(var(--ngp-menu-bottom) + 44px);
+ position: fixed;
+ right: var(--ngp-menu-right);
+ bottom: var(--ngp-menu-bottom);
+ z-index: 2147483000;
+ display: flex;
+ align-items: center;
+ gap: 4px;
+}
+#ngp-menu-dock #ngp-music-controls,
+#ngp-menu-dock #ngp-friends-controls { display: contents; }
+#ngp-menu-dock #ngp-settings-btn,
+#ngp-menu-dock .ngp-worlds-button,
+#ngp-menu-dock ::part(menu-button) {
+ font: 500 13px/1 Arial, sans-serif;
+ position: static;
+ width: auto;
+ min-width: 0;
+ height: 36px;
+ margin: 0;
+ padding: 0 10px;
+ white-space: nowrap;
+ color: var(--ngp-fg, #eee);
+ background: var(--ngp-panel, #242424);
+ border: 1px solid var(--ngp-line, #565656);
+ border-radius: 2px;
+ box-shadow: 0 2px 5px #0007;
+ text-shadow: none;
+ cursor: pointer;
+}
+#ngp-menu-dock #ngp-settings-btn:hover,
+#ngp-menu-dock .ngp-worlds-button:hover,
+#ngp-menu-dock ::part(menu-button):hover { background: var(--ngp-button, #373737); }
+#ngp-menu-dock #ngp-settings-btn[aria-expanded=true],
+#ngp-menu-dock ::part(menu-button active) {
+ border-color: var(--ngp-accent, #ddd);
+}
+#ngp-menu-dock :focus-visible,
+#ngp-menu-dock ::part(menu-button):focus-visible {
+ outline: 2px solid var(--ngp-accent, #ddd);
+ outline-offset: 1px;
+}
+#ngp-menu-dock .ngp-worlds-button { order: -1; }
+#ngp-settings-panel {
+ top: auto;
+ right: max(12px, env(safe-area-inset-right));
+ bottom: calc(max(12px, env(safe-area-inset-bottom)) + 44px);
+ width: min(420px, calc(100vw - 24px));
+ max-height: calc(100dvh - max(12px, env(safe-area-inset-bottom)) - 56px);
+ padding: 14px;
+ border-radius: 2px;
+ box-shadow: 0 6px 22px #0009;
+}
+#ngp-settings-panel .ngp-header { padding-bottom: 8px; border-bottom: 1px solid var(--ngp-line, #444); }
+#ngp-settings-panel h2 { font-size: 15px; letter-spacing: 0; font-weight: 600; padding: 0; }
+#ngp-settings-panel button { border-radius: 2px; min-height: 32px; text-shadow: none; }
+#ngp-settings-panel .ngp-quick { gap: 4px; margin: 9px 0 8px; }
+#ngp-settings-panel .ngp-quick button { font-size: 12px; }
+#ngp-settings-panel .ngp-tabs { display: flex; flex-wrap: wrap; overflow: visible; margin: 8px 0 10px; }
+#ngp-settings-panel .ngp-tabs button { flex: 1 0 auto; font-size: 12px !important; padding: 7px 6px !important; }
+#ngp-settings-panel .ngp-keys { margin: 12px 0 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+#ngp-settings-panel .ngp-keys dt,
+#ngp-settings-panel .ngp-keys dd { margin: 0; padding: 8px 0; border-top: 1px solid var(--ngp-line, #444); }
+#ngp-settings-panel .ngp-keys dd { color: var(--ngp-muted, #bbb); text-align: right; }
+#ngp-settings-panel kbd { font: inherit; color: var(--ngp-fg, #eee); }
+#ngp-settings-panel .ngp-footer { margin-top: 10px; }
+#ngp-settings-panel .ngp-footer:has(#ngp-apply[hidden] + #ngp-msg:empty) { display: none; }
+#ngp-settings-panel #ngp-apply { background: var(--ngp-accent, #ddd); color: #161616; border-color: transparent; }
+@media(max-width:360px) {
+ #ngp-menu-dock { gap: 3px; }
+ #ngp-menu-dock #ngp-settings-btn, #ngp-menu-dock .ngp-worlds-button, #ngp-menu-dock ::part(menu-button) { padding: 0 7px; }
+ #ngp-settings-panel .ngp-tabs button { font-size: 11px !important; }
+}
 #ngp-keyboard{border-radius:2px;padding:10px 12px;width:min(570px,calc(100vw - 20px));bottom:10px;box-shadow:0 4px 16px #000a;font:13px Arial,sans-serif}
 #ngp-keyboard .ngpk-head{border-bottom:1px solid var(--ngp-line,#444);padding-bottom:7px}
 #ngp-keyboard button{border-radius:2px;min-height:32px;padding:7px 2px}
@@ -27,7 +82,5 @@
 #ngp-keyboard [data-action=submit]{background:var(--ngp-accent,#ddd);color:#111;font-weight:600;border-color:transparent}
 #ngp-keyboard button:disabled{opacity:.45;cursor:default}
 #ngp-keyboard #ngpk-note{line-height:1.4}
-@media(max-width:520px){#ngp-settings-panel .ngp-home-grid button{align-items:flex-start}#ngp-settings-panel .ngp-home-grid small{max-width:55%}#ngp-settings-panel .ngp-tabs button{font-size:11px!important}#ngp-keyboard{max-height:calc(100dvh - 20px)}#ngp-keyboard button{min-height:34px}}
-
 /* R20 profile tools */
-#ngp-settings-panel .ngp-tabs{display:flex;flex-wrap:wrap;overflow:visible}#ngp-settings-panel .ngp-tabs button{flex:1 0 auto;padding:7px 6px!important}#ngp-settings-panel .ngps-actions{display:flex;gap:6px;margin:10px 0}#ngp-settings-panel .ngps-actions button{margin:0}#ngp-settings-panel .ngps-preview{display:grid;grid-template-columns:1fr 1fr 1.15fr;gap:6px}#ngp-settings-panel .ngps-preview figure{margin:0;padding:9px 4px 6px;border:1px solid var(--ngp-line,#444);background:var(--ngp-input,#151515);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-width:0}#ngp-settings-panel .ngps-preview canvas{image-rendering:pixelated;width:64px;height:128px;max-width:100%;object-fit:contain}#ngp-settings-panel #ngps-atlas{width:82px;height:82px;margin:auto 0}#ngp-settings-panel .ngps-preview figcaption{font-size:11px;color:var(--ngp-muted,#aaa);margin-top:6px}#ngp-settings-panel #ngps-save:disabled{opacity:.45;cursor:default}#ngp-settings-panel #ngps-status{min-height:26px;overflow-wrap:anywhere}#ngp-settings-panel .ngp-home-grid button{min-height:37px}#ngp-settings-panel .ngp-header h2{font-size:16px}#ngp-settings-panel .ngp-quick button{background:var(--ngp-input,#222);border-color:var(--ngp-line,#555)}
+#ngp-settings-panel .ngps-actions{display:flex;gap:6px;margin:10px 0}#ngp-settings-panel .ngps-actions button{margin:0}#ngp-settings-panel .ngps-preview{display:grid;grid-template-columns:1fr 1fr 1.15fr;gap:6px}#ngp-settings-panel .ngps-preview figure{margin:0;padding:9px 4px 6px;border:1px solid var(--ngp-line,#444);background:var(--ngp-input,#151515);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-width:0}#ngp-settings-panel .ngps-preview canvas{image-rendering:pixelated;width:64px;height:128px;max-width:100%;object-fit:contain}#ngp-settings-panel #ngps-atlas{width:82px;height:82px;margin:auto 0}#ngp-settings-panel .ngps-preview figcaption{font-size:11px;color:var(--ngp-muted,#aaa);margin-top:6px}#ngp-settings-panel #ngps-save:disabled{opacity:.45;cursor:default}#ngp-settings-panel #ngps-status{min-height:26px;overflow-wrap:anywhere}#ngp-settings-panel .ngp-quick button{background:var(--ngp-input,#222);border-color:var(--ngp-line,#555)}

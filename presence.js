@@ -69,16 +69,22 @@ function announce(){
   notice?.remove();
   clearTimeout(timeout);
   document.removeEventListener('ngp-screen-change',syncNotice);
+  document.removeEventListener('ngp-panel-change',syncNotice);
  }
  function syncNotice(){
   if(!window.NGP_MENU_AVAILABLE?.()){
    if(notice)dismiss();
    return;
   }
-  if(notice||!document.body)return;
+  const panelOpen=window.NGP_SETTINGS_OPEN?.()||window.NGP_MUSIC_OPEN||window.NGP_FRIENDS_OPEN||window.NGP_KEYBOARD?.visible;
+  if(notice){
+   notice.hidden=!!panelOpen;
+   return;
+  }
+  if(panelOpen||!document.body)return;
   notice=document.createElement('div');
   notice.setAttribute('role','status');
-  notice.style.cssText='position:fixed;left:12px;top:12px;max-width:min(440px,calc(100vw - 24px));z-index:2147483647;background:#252525;color:#eee;border:1px solid #777;padding:10px;font:13px Arial;line-height:1.4';
+  notice.style.cssText='position:fixed;left:12px;top:12px;max-width:min(440px,calc(100vw - 24px));box-sizing:border-box;z-index:2147483647;background:#252525;color:#eee;border:1px solid #777;padding:10px;font:13px Arial;line-height:1.4';
   const text=document.createElement('span');
   text.textContent='NGP Connect lists your Minecraft username publicly while online. You can go invisible at any time.';
   const actions=[['Go invisible',()=>window.NGP_PRESENCE.disable()],['Dismiss',()=>{}]];
@@ -96,6 +102,7 @@ function announce(){
   timeout=setTimeout(dismiss,20000);
  }
  document.addEventListener('ngp-screen-change',syncNotice);
+ document.addEventListener('ngp-panel-change',syncNotice);
  syncNotice();
 }
 
