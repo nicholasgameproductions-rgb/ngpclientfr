@@ -65,7 +65,7 @@
             0x41, 16,                                       // i32.const 16
             0x20, 0, 0xfb, 2, 0xaa, 0x10, 15, 0xd1, 0x45, // Minecraft.world != null
             0x72,                                           // i32.or
-            0x20, 1, 0xfb, 0x14, 0xe0, 0x25,              // screen is GuiIngameMenu
+            0x20, 1, 0xfb, 0x14, 0xce, 0x1e,              // screen is GuiIngameMenu
             0x41, 1, 0x74, 0x72,
             0x20, 1, 0xd1, 0x41, 2, 0x74, 0x72,           // screen == null
             0x20, 1, 0xfb, 0x14, 0xba, 0x1a,              // screen is the title menu
