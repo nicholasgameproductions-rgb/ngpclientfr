@@ -30,7 +30,7 @@ in fullscreen. The panels close when you leave those menus.
 Settings remembers the last tab you used until you reload. **General** lists
 the shortcuts and has buttons for fullscreen and the on-screen keyboard.
 In Music, **Show current song** jumps back to the playing or selected track.
-Skipping songs while paused keeps the player paused.
+Skipping songs while paused keeps the player paused. Every launch starts with a random song, and automatic playback shuffles the whole library without repeats until the next cycle. The shuffle button refreshes the order; manual selection and repeat controls still work.
 
 Potato and Ultra Potato use low native game options, frame-rate caps and bounded device-pixel-ratio scaling. Ultra uses two chunks and a maximum 72% render scale (minimum useful framebuffer bounds may raise the scale). Settings require restart; theme changes apply immediately.
 

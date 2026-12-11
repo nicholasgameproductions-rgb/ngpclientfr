@@ -151,3 +151,10 @@
  #ngp-menu-dock{right:8px;max-width:calc(100vw - 16px);gap:3px;padding:4px}
  #ngp-menu-dock #ngp-back-site,#ngp-menu-dock #ngp-settings-btn,#ngp-menu-dock .ngp-worlds-button,#ngp-menu-dock ::part(menu-button){font-size:11px;padding-inline:7px}
 }
+
+/* same menu on both engines, no effect on the world renderer */
+#ngp-menu-dock{font-variant-numeric:tabular-nums}
+#ngp-menu-dock :focus-visible{outline-offset:2px}
+#ngp-settings-panel .ngp-header{padding-bottom:12px}
+#ngp-settings-panel .ngp-tabs button[aria-selected=true]{border-color:var(--ngp-accent,#ddd)}
+#ngp-settings-panel .ngp-footer{line-height:1.5}
