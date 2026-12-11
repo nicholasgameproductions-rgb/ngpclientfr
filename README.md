@@ -2,6 +2,8 @@
 
 A custom Eaglercraft 1.12.2 client developed and maintained by **nicholasgp** under Nicholas Game Productions.
 
+[Play on NGP.lol](https://nicholasgp.lol/client/) · [WASM](https://nicholasgp.lol/client/wasm/) · [JS](https://nicholasgp.lol/client/js/)
+
 ## Features
 
 - WebAssembly GC and JavaScript editions.
@@ -9,14 +11,14 @@ A custom Eaglercraft 1.12.2 client developed and maintained by **nicholasgp** un
 - 184 questionable splash texts.
 - Normal, Balanced, Potato and Ultra Potato graphics presets.
 - Six selectable screen-space GLSL shader profiles with adjustable bloom, sharpening, saturation, intensity and quality.
-- Ten built-in NGP interface themes, custom color editing, local wallpaper import and theme JSON import/export.
+- Twelve built-in NGP interface themes, custom color editing, local wallpaper import and theme JSON import/export.
 - Standard Xbox/PlayStation-compatible gamepads, configurable gameplay button mapping and native menu cursor.
 - NicholasSMP preinstalled.
 - Automatic Minecraft soundtrack management.
 
 ## Graphics & Music
 
-The bottom-right bar holds **Settings**, **Music**, **Friends** and **Shared Worlds**.
+The bottom-right bar holds **Back to site**, **Settings**, **Music**, **Friends**, **Shared Worlds** and fullscreen. Save and quit to the title screen before returning to NGP.lol.
 It appears on the title screen and when you press **Esc** to pause, including
 in fullscreen. The panels close when you leave those menus.
 

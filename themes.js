@@ -13,7 +13,9 @@ const stock=[
  palette('Sandstone','#302b24','#453a2e','#211d17','#675747','#f3ead8','#c2b39b','#d4b17a','#1c1812'),
  palette('Violet','#25202f','#3b3049','#17131e','#574765','#eee7f9','#bdb0ca','#c6a5e4','#15101c'),
  palette('Arcade','#242232','#343146','#151423','#56516b','#f3eefc','#b0abc5','#ee9a63','#11101b'),
- palette('Ocean','#142c2c','#254444','#0d1d1d','#426363','#e0f3f0','#a1bfba','#73c8bc','#0b1a1a')
+ palette('Ocean','#142c2c','#254444','#0d1d1d','#426363','#e0f3f0','#a1bfba','#73c8bc','#0b1a1a'),
+ palette('Midnight','#171a22','#242936','#101219','#41495b','#f0f2f6','#a4aabd','#b5c7ed','#090b10'),
+ palette('Rose','#21171e','#35252e','#140d13','#59404e','#f2e7ee','#c5a5b8','#e5a7bb','#100b10')
 ];
 let state={selected:'Classic',custom:[]};
 try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');if(Array.isArray(s.custom))state.custom=s.custom.map(validate).filter(Boolean).slice(0,12);if(typeof s.selected==='string')state.selected=s.selected}catch(_){}

@@ -11,6 +11,41 @@ function root(){const el=document.fullscreenElement||document.webkitFullscreenEl
 function relocate(){const target=root();if(!target)return;for(const id of ids){const el=document.getElementById(id);if(el&&el.parentElement!==target)target.append(el)}}
 for(const event of ['fullscreenchange','webkitfullscreenchange','mozfullscreenchange','MSFullscreenChange'])document.addEventListener(event,()=>{relocate();document.dispatchEvent(new Event('ngp-screen-change'))});
 window.NGP_UI_ROOT=root;
+// keep the extra controls out of actual gameplay
+function menuVisible(){return !!window.NGP_MENU_AVAILABLE?.()&&!window.NGP_KEYBOARD?.visible&&!document.hidden}
+function returnToSite(){
+ if(!menuVisible())return false;
+ const state=window.NGP_CHAT_STATE?.();
+ if(state?.world){
+  window.alert('Save and quit to the title screen first, then use Back to site.');
+  return false;
+ }
+ location.assign('https://nicholasgp.lol/');
+ return true;
+}
+function mountSiteControls(dock){
+ if(dock.querySelector('#ngp-back-site'))return;
+ const back=document.createElement('button');
+ back.id='ngp-back-site';back.type='button';back.textContent='Back to site';
+ back.title='Return to NGP.lol';back.onclick=returnToSite;
+ const full=document.createElement('button');
+ full.id='ngp-fullscreen-menu';full.type='button';full.setAttribute('aria-label','Toggle fullscreen');
+ full.innerHTML='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg>';
+ full.onclick=async()=>{if(!menuVisible())return;try{await window.NGP_FULLSCREEN()}catch(e){full.title=e.message;window.alert(e.message)}};
+ const label=document.createElement('span');label.className='ngp-build-label';
+ label.textContent='R20 / '+(location.pathname.includes('/WASM/')?'WASM':'JS');label.setAttribute('aria-hidden','true');
+ dock.append(label,back,full);
+ function syncDock(){
+  dock.hidden=!menuVisible();
+  const fullscreen=!!(document.fullscreenElement||document.webkitFullscreenElement);
+  full.title=fullscreen?'Exit fullscreen':'Fullscreen';
+  full.setAttribute('aria-label',full.title);
+  full.setAttribute('aria-pressed',String(fullscreen));
+ }
+ for(const name of ['ngp-screen-change','ngp-panel-change','pointerlockchange','visibilitychange','fullscreenchange','webkitfullscreenchange'])document.addEventListener(name,syncDock);
+ window.addEventListener('pageshow',syncDock);
+ syncDock();
+}
 window.NGP_MENU_DOCK=()=>{
  let dock=document.getElementById('ngp-menu-dock');
  if(!dock){
@@ -20,7 +55,9 @@ window.NGP_MENU_DOCK=()=>{
   for(const event of ['mousedown','mouseup','pointerdown','pointerup','touchstart','touchend','click','dblclick','wheel']){
    dock.addEventListener(event,e=>e.stopPropagation());
   }
+  dock.hidden=true;
   root().append(dock);
+  mountSiteControls(dock);
  }
  return dock;
 };

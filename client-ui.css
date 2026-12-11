@@ -84,3 +84,70 @@
 #ngp-keyboard #ngpk-note{line-height:1.4}
 /* R20 profile tools */
 #ngp-settings-panel .ngps-actions{display:flex;gap:6px;margin:10px 0}#ngp-settings-panel .ngps-actions button{margin:0}#ngp-settings-panel .ngps-preview{display:grid;grid-template-columns:1fr 1fr 1.15fr;gap:6px}#ngp-settings-panel .ngps-preview figure{margin:0;padding:9px 4px 6px;border:1px solid var(--ngp-line,#444);background:var(--ngp-input,#151515);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-width:0}#ngp-settings-panel .ngps-preview canvas{image-rendering:pixelated;width:64px;height:128px;max-width:100%;object-fit:contain}#ngp-settings-panel #ngps-atlas{width:82px;height:82px;margin:auto 0}#ngp-settings-panel .ngps-preview figcaption{font-size:11px;color:var(--ngp-muted,#aaa);margin-top:6px}#ngp-settings-panel #ngps-save:disabled{opacity:.45;cursor:default}#ngp-settings-panel #ngps-status{min-height:26px;overflow-wrap:anywhere}#ngp-settings-panel .ngp-quick button{background:var(--ngp-input,#222);border-color:var(--ngp-line,#555)}
+
+/* keep the native menu and panorama, clean up the stuff we add */
+#ngp-menu-dock {
+ --ngp-menu-bottom:max(14px,env(safe-area-inset-bottom,0px));
+ --ngp-menu-right:max(14px,env(safe-area-inset-right,0px));
+ --ngp-panel-bottom:calc(var(--ngp-menu-bottom) + 54px);
+ box-sizing:border-box;max-width:calc(100vw - 28px);
+ padding:5px;gap:5px;
+ border:1px solid color-mix(in srgb,var(--ngp-line,#656565) 70%,transparent);
+ border-radius:10px;
+ background:var(--ngp-panel,#16181c);
+ background:color-mix(in srgb,var(--ngp-panel,#16181c) 88%,transparent);
+ box-shadow:0 4px 20px #0005;
+}
+#ngp-menu-dock[hidden]{display:none!important}
+#ngp-menu-dock .ngp-build-label {
+ order:-3;color:var(--ngp-muted,#aaa);font:10px/1.2 system-ui,sans-serif;
+ letter-spacing:.06em;padding:0 9px;white-space:nowrap;
+}
+#ngp-menu-dock #ngp-back-site,
+#ngp-menu-dock #ngp-fullscreen-menu,
+#ngp-menu-dock #ngp-settings-btn,
+#ngp-menu-dock .ngp-worlds-button,
+#ngp-menu-dock ::part(menu-button) {
+ box-sizing:border-box;min-height:36px;height:36px;min-width:0;padding:0 11px;
+ background:var(--ngp-button,#25282c);
+ background:color-mix(in srgb,var(--ngp-button,#25282c) 70%,transparent);
+ border:1px solid transparent;border-radius:6px;
+ color:var(--ngp-fg,#eee);font:500 12px/1 system-ui,Arial,sans-serif;
+ cursor:pointer;box-shadow:none;white-space:nowrap;text-shadow:none;
+}
+#ngp-menu-dock button[hidden]{display:none!important}
+#ngp-menu-dock #ngp-back-site {order:-2;border-color:var(--ngp-line,#555)}
+#ngp-menu-dock #ngp-fullscreen-menu {order:10;width:36px;padding:0}
+#ngp-fullscreen-menu svg {vertical-align:middle}
+#ngp-menu-dock #ngp-back-site:hover,
+#ngp-menu-dock #ngp-fullscreen-menu:hover,
+#ngp-menu-dock #ngp-settings-btn:hover,
+#ngp-menu-dock .ngp-worlds-button:hover,
+#ngp-menu-dock ::part(menu-button):hover {
+ background:var(--ngp-button,#373737);border-color:var(--ngp-line,#565656)
+}
+#ngp-menu-dock #ngp-settings-btn[aria-expanded=true],
+#ngp-menu-dock ::part(menu-button active) {
+ border-color:var(--ngp-accent,#ddd);color:var(--ngp-accent,#ddd);
+}
+#ngp-settings-panel {
+ bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 54px);
+ max-height:calc(100dvh - 80px);
+ border-radius:10px;padding:16px;
+}
+#ngp-settings-panel button,#ngp-keyboard button,.ngp-worlds-dialog button {border-radius:5px}
+#ngp-settings-panel .ngp-tabs {gap:4px}
+#ngp-settings-panel .ngp-tabs button {min-height:35px}
+#ngp-keyboard,.ngp-worlds-dialog {border-radius:10px}
+#ngp-load h1 {letter-spacing:.17em!important;font-size:clamp(21px,4vw,30px)!important}
+#ngp-load img {filter:drop-shadow(0 8px 22px #0007)}
+@media(max-width:680px){
+ #ngp-menu-dock .ngp-build-label{display:none}
+ #ngp-menu-dock{flex-wrap:wrap;justify-content:flex-end;--ngp-panel-bottom:calc(var(--ngp-menu-bottom) + 96px)}
+ #ngp-menu-dock #ngp-back-site,#ngp-menu-dock #ngp-settings-btn,#ngp-menu-dock .ngp-worlds-button,#ngp-menu-dock ::part(menu-button){padding-inline:8px;min-height:38px;height:38px}
+ #ngp-settings-panel{bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 96px);max-height:calc(100dvh - 120px)}
+}
+@media(max-width:360px){
+ #ngp-menu-dock{right:8px;max-width:calc(100vw - 16px);gap:3px;padding:4px}
+ #ngp-menu-dock #ngp-back-site,#ngp-menu-dock #ngp-settings-btn,#ngp-menu-dock .ngp-worlds-button,#ngp-menu-dock ::part(menu-button){font-size:11px;padding-inline:7px}
+}
