@@ -250,7 +250,7 @@ function mix(v){mixer?.setDucked(v)}
 function time(t){return !Number.isFinite(t)||t<0?'0:00':Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')}
 function display(t){const n=t?.title||'No track selected',i=n.lastIndexOf(' - ');return i<0?[n,'']:[n.slice(0,i),n.slice(i+3)]}
 function progress(){if(!ui)return;const d=Number.isFinite(audio.duration)?audio.duration:0;ui.elapsed.textContent=time(audio.currentTime);ui.duration.textContent=time(d);if(!seeking)ui.seek.value=d?Math.round(audio.currentTime/d*1000):0;ui.seek.disabled=!d}
-function update(){if(!ui)return;const t=tracks[index], [title,artist]=display(t);ui.title.textContent=title;ui.artist.textContent=artist;ui.toggle.checked=enabled;ui.volume.value=Math.round(volume*100);ui.voltext.textContent=Math.round(volume*100)+'%';ui.shuffle.setAttribute('aria-pressed',String(shuffle));ui.repeat.textContent=repeat==='one'?'Repeat 1':repeat==='all'?'Repeat all':'Repeat off';ui.repeat.title='Repeat mode: '+repeat;ui.favorite.setAttribute('aria-pressed',String(favorites.has(t?.id)));ui.favorite.textContent=favorites.has(t?.id)?'★':'☆';ui.status.textContent=notice||(pending?'Loading…':'');ui.play.textContent=!audio.paused?'Pause':'Play';ui.play.setAttribute('aria-label',!audio.paused?'Pause':'Play');for(const row of ui.list.children){const i=Number(row.dataset.index);row.classList.toggle('selected',i===index);row.setAttribute('aria-current',i===index?'true':'false');row.querySelector('.star').textContent=favorites.has(tracks[i]?.id)?'★':''}progress()}
+function update(){if(!ui)return;const t=tracks[index], [title,artist]=display(t);ui.title.textContent=title;ui.artist.textContent=artist;ui.toggle.checked=enabled;ui.volume.value=Math.round(volume*100);ui.voltext.textContent=Math.round(volume*100)+'%';ui.shuffle.textContent='Reshuffle';ui.repeat.textContent=repeat==='one'?'Repeat 1':repeat==='all'?'Repeat all':'Repeat off';ui.repeat.title='Repeat mode: '+repeat;ui.favorite.setAttribute('aria-pressed',String(favorites.has(t?.id)));ui.favorite.textContent=favorites.has(t?.id)?'★':'☆';ui.status.textContent=notice||(pending?'Loading…':'');ui.play.textContent=!audio.paused?'Pause':'Play';ui.play.setAttribute('aria-label',!audio.paused?'Pause':'Play');for(const row of ui.list.children){const i=Number(row.dataset.index);row.classList.toggle('selected',i===index);row.setAttribute('aria-current',i===index?'true':'false');row.querySelector('.star').textContent=favorites.has(tracks[i]?.id)?'★':''}progress()}
 function pause(disable=false){++attempt;pending=false;cancelAnimationFrame(fade);if(disable)enabled=false;audio.pause();mix(false);notice='';save();update()}
 function select(i, continuePlayback=false){
  if(!tracks.length)return;
@@ -273,12 +273,12 @@ function select(i, continuePlayback=false){
 }
 function fadeIn(){cancelAnimationFrame(fade);const start=performance.now();audio.volume=0;function tick(now){if(audio.paused)return;const k=Math.max(0,Math.min(1,(now-start)/180));audio.volume=volume*k;if(k<1)fade=requestAnimationFrame(tick)}fade=requestAnimationFrame(tick)}
 async function play(){if(!tracks.length)return;enabled=true;select(index,true);const token=++attempt;pending=true;notice='';audio.volume=0;save();update();try{await audio.play();if(token!==attempt)return;pending=false;mix(true);fadeIn();update()}catch(e){if(token!==attempt)return;pending=false;mix(false);notice=e?.name==='NotAllowedError'?'Press Play to start.':'Can’t play this track.';update()}}
-function replay(){if(!tracks.length)return;select(index);try{audio.currentTime=0}catch(_){}play()}
+function replay(){if(!tracks.length)return;const resume=pending||!audio.paused;select(index,resume);try{audio.currentTime=0}catch(_){}if(resume)play();else progress()}
 function step(delta=1,auto=false){
  if(!tracks.length)return;
- if(auto&&repeat==='one'){replay();return}
+ if(auto&&repeat==='one'){try{audio.currentTime=0}catch(_){}play();return}
  let next=index;
- if(delta<0){if(history.length)next=history.pop()}
+ if(delta<0){if(audio.currentTime>3){audio.currentTime=0;progress();return}if(history.length){next=history.pop();if(next!==index&&!bag.includes(index))bag.push(index)}}
  else{
   if(!bag.length){
    if(auto&&repeat==='off'){pause();notice='End of playlist';update();return}
@@ -403,7 +403,7 @@ function mount(){
      <button id="replay" title="Restart current song">Replay</button>
    </div>
    <div class="options">
-     <button id="shuffle" aria-pressed="true" title="Refresh shuffled order" aria-label="Refresh shuffled order">Shuffle on</button>
+     <button id="shuffle" title="Refresh shuffled order" aria-label="Refresh shuffled order">Reshuffle</button>
      <button id="repeat">Repeat all</button>
      <label class="volume">Volume<input id="volume" type="range" min="0" max="100" step="1"><span id="voltext"></span></label>
    </div>
@@ -428,7 +428,7 @@ function mount(){
  </section>`;
  const $=id=>root.getElementById(id);ui={button:$('open'),panel:$('panel'),toggle:$('enabled'),volume:$('volume'),voltext:$('voltext'),shuffle:$('shuffle'),repeat:$('repeat'),favorite:$('favorite'),status:$('status'),play:$('play'),title:$('title'),artist:$('artist'),seek:$('seek'),elapsed:$('elapsed'),duration:$('duration'),list:$('library')};
  function filter(){const q=$('search').value.toLowerCase().trim(),group=$('collection').value;let shown=0;for(const row of ui.list.children){const t=tracks[Number(row.dataset.index)];row.hidden=!t.title.toLowerCase().includes(q)||!(group==='all'||group===t.collection||group==='favorites'&&favorites.has(t.id));if(!row.hidden)shown++}$('track-count').textContent=shown===tracks.length?String(shown):shown+' / '+tracks.length;$('empty').hidden=shown!==0;ui.list.hidden=shown===0}
- function fill(){ui.list.replaceChildren(...tracks.map((t,i)=>{const b=document.createElement('button');b.type='button';b.dataset.index=i;b.title=t.title;const name=document.createElement('span');name.className='song';const title=document.createElement('b'),artist=document.createElement('small');[title.textContent,artist.textContent]=display(t);name.append(title,artist);const star=document.createElement('span');star.className='star';b.append(name,star);b.addEventListener('click',()=>{select(i,true);play()});return b}));filter();update()}
+ function fill(){ui.list.replaceChildren(...tracks.map((t,i)=>{const b=document.createElement('button');b.type='button';b.dataset.index=i;b.title=t.title;const name=document.createElement('span');name.className='song';const title=document.createElement('b'),artist=document.createElement('small');[title.textContent,artist.textContent]=display(t);name.append(title,artist);const star=document.createElement('span');star.className='star';b.append(name,star);b.addEventListener('click',()=>{if(i!==index){history.push(index);if(history.length>tracks.length*2)history.shift()}select(i,true);play()});return b}));filter();update()}
  function available(){return window.NGP_MENU_AVAILABLE?.()??true}
  function sync(){
   if(!available()&&!ui.panel.hidden)close();
@@ -478,6 +478,7 @@ function mount(){
  for(const ev of ['keydown','keyup','keypress','mousedown','mouseup','click','dblclick','pointerdown','pointerup','touchstart','touchend','wheel','contextmenu'])root.addEventListener(ev,e=>{if(ev==='keydown'&&e.key==='Escape'){e.preventDefault();close(true)}e.stopPropagation()});
  window.addEventListener('keydown',e=>{if(e.altKey&&e.code==='KeyM'&&available()){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)togglePanel()}},true);
  window.addEventListener('pagehide',e=>{pause();if(!e.persisted)for(const u of urls)URL.revokeObjectURL(u)});
+ window.addEventListener('pageshow',e=>{if(e.persisted&&enabled){notice='Press Play to resume.';update()}});
  fill();if(enabled){notice='Press Play to resume.';update();const resume=e=>{if(!e.isTrusted)return;window.removeEventListener('pointerdown',resume,true);window.removeEventListener('keydown',resume,true);if(enabled&&audio.paused&&!pending)play()};window.addEventListener('pointerdown',resume,true);window.addEventListener('keydown',resume,true)}
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
