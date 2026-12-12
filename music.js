@@ -243,6 +243,7 @@ const tracks=(window.NGP_MUSIC_TRACKS||[]).map(t=>({...t,collection:'original'})
 const ids=new Set(tracks.map(t=>t.id));for(const t of expansion)if(!ids.has(t.id))tracks.push({...t,src:new URL(t.file,base).href,collection:'expansion'});
 const key='ngp.music.preferences.v1',mixer=window.NGPMusicMix;let saved={};try{saved=JSON.parse(localStorage.getItem(key)||'{}')||{}}catch(_){}
 let enabled=saved.enabled===true,volume=Number.isFinite(saved.volume)?Math.max(0,Math.min(1,saved.volume)):.25,shuffle=true,repeat=['all','one','off'].includes(saved.repeat)?saved.repeat:'all',favorites=new Set(Array.isArray(saved.favorites)?saved.favorites:[]),index=Math.floor(Math.random()*tracks.length),loaded=null,attempt=0,fade=0,pending=false,notice='',audio,ui,urls=[],history=[],bag=[],seeking=false;
+// Shuffle a bag, not a random index every time. Nobody wants the same damn song five times.
 function refill(){bag=tracks.map((_,i)=>i).filter(i=>i!==index);for(let i=bag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[bag[i],bag[j]]=[bag[j],bag[i]]}}
 refill();
 function save(){try{localStorage.setItem(key,JSON.stringify({enabled,volume,shuffle,repeat,favorites:[...favorites],track:tracks[index]?.id}))}catch(_){}}
@@ -260,7 +261,7 @@ function select(i, continuePlayback=false){
  if(loaded!==track.id){
   ++attempt;
   cancelAnimationFrame(fade);
-  // A source change pauses the audio element before the next song can start.
+  // Changing src pauses the audio. Don't let Minecraft's soundtrack sneak back in between songs.
   pending=continuePlayback;
   audio.pause();
   if(!pending)mix(false);
