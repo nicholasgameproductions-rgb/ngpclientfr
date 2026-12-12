@@ -172,3 +172,5 @@ Music controls: Replay keeps paused tracks paused; Back restarts the current tra
 ### Backups
 
 Settings → General exports and imports graphics settings (import stages values for review before restart). A read-only world storage snapshot can be exported from the title screen on browsers that support IndexedDB database enumeration. It preserves keys, schema metadata and supported binary values, with bounded memory usage. The snapshot is a recovery aid, not an EPK or directly playable world import. Native export/import is preferred for playable worlds. No automatic restore or database overwrite is performed; live engine compatibility and actual world snapshot recovery are unverified.
+
+Settings now shows pending changes, offers discard and graphics defaults, and blocks a graphics/relay restart while a world is loaded. Relay addresses are not changed by graphics defaults. Music includes a preview of the upcoming shuffle, multiword search, cancellation feedback while loading, and optional browser media controls. Both engine entry pages use the same updated modules. Existing graphics, worlds and music libraries are preserved.
