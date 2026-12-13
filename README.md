@@ -34,7 +34,7 @@ Skipping songs while paused keeps the player paused. Every launch starts with a 
 
 Potato and Ultra Potato use low native game options, frame-rate caps and bounded device-pixel-ratio scaling. Ultra uses two chunks and a maximum 72% render scale (minimum useful framebuffer bounds may raise the scale). Settings require restart; theme changes apply immediately.
 
-Shaders run only in gameplay, are automatically disabled by low-end presets and use screen-space effects. Lite targets 30 updates/s; Full targets 60. These are not world-space shaders. Actual performance and visual output need live testing.
+Shaders run only in gameplay, are automatically disabled by low-end presets and use screen-space effects. Lite targets 30 updates/s; Full targets 60. These six presets are not world-space shaders. An additional optional **World lighting (beta)** profile modifies compatible native WebGL 2 terrain fragment shaders using geometric surface normals, directional diffuse lighting and the existing sky lightmap. It is disabled by default, mutually exclusive with screen-space presets, and unavailable in Potato modes. Unrecognized shader variants are left unchanged; failed shader compilation or linking falls back to vanilla. The profile is experimental in both JS and WASM, does not load Iris/OptiFine packs, and does not implement shadow maps, reflections or volumetric lighting. Check Settings → Network → Client diagnostics for linked variant counts; zero means the renderer has not matched a compatible variant. Actual performance and visual output need live testing.
 
 ## Singleplayer worlds
 
