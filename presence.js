@@ -2,7 +2,7 @@
 (function(){
 'use strict';
 const OFFICIAL="https://ngp-presence-v2.nicholasgameproductions.workers.dev", KEY='ngp.connect.profile.v3', SESSION='ngp.connect.session.v3', VISIBILITY='ngp.connect.visibility.v3', SHARE_SERVER='ngp.connect.share-server.v1';
-const ALLOWED=new Set(["wss://nicholasgp.eagler.host/","wss://arch.mc/","wss://top.bagelsmp.com/","wss://tuff.ws/","wss://mc.voidsent.net/","wss://eagler.carrot-craft.org/","wss://mc.archyverse.org/","wss://ggsmp.net/","wss://eagler.skeletonmc.com/"]);
+const ALLOWED=new Set(["wss://play.nicholasgp.lol/","wss://arch.mc/","wss://top.bagelsmp.com/","wss://tuff.ws/","wss://mc.voidsent.net/","wss://eagler.carrot-craft.org/","wss://mc.archyverse.org/","wss://ggsmp.net/","wss://eagler.skeletonmc.com/"]);
 const nativeFetch=window.fetch.bind(window);
 const hex=a=>Array.from(new Uint8Array(a),v=>v.toString(16).padStart(2,'0')).join('');
 const hash=async s=>hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)));
