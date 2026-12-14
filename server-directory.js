@@ -1,7 +1,7 @@
 /* NGP Server Hub — public WSS addresses, curated December 4, 2026. */
 window.NGP_SERVER_DIRECTORY=Object.freeze([
   {
-    "server": "wss://nicholasgp.eagler.host",
+    "server": "wss://play.nicholasgp.lol",
     "name": "NicholasSMP"
   },
   {
