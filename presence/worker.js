@@ -1,7 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { WorldRelay } from "./world-relay.mjs";
 const TTL=90000, LIMIT=500, WORLD_LIMIT=200;
-const ALLOWED=new Set(["wss://nicholasgp.eagler.host/","wss://arch.mc/","wss://top.bagelsmp.com/","wss://tuff.ws/","wss://mc.voidsent.net/","wss://eagler.carrot-craft.org/","wss://mc.archyverse.org/","wss://ggsmp.net/","wss://eagler.skeletonmc.com/"]);
+const ALLOWED=new Set(["wss://play.nicholasgp.lol/","wss://arch.mc/","wss://top.bagelsmp.com/","wss://tuff.ws/","wss://mc.voidsent.net/","wss://eagler.carrot-craft.org/","wss://mc.archyverse.org/","wss://ggsmp.net/","wss://eagler.skeletonmc.com/"]);
 const LAN_RELAYS=new Set([
  'wss://relay.deev.is/',
  'wss://relay.lax1dude.net/',
