@@ -1,4 +1,8 @@
-# NGP Connect directory (v3 API)
+# NGP Client presence & shared worlds
+
+Companion Cloudflare Worker for the [NGP Client](../README.md). The v3 presence directory and v5 shared-world relay are separate from the NGP Connect chat app.
+
+## Presence directory (v3)
 
 Deploy to the existing `ngp-presence-v2` Worker using `npx wrangler deploy` from this directory. The existing PRESENCE Durable Object class and v1 SQLite migration remain unchanged. No new binding or service is required. `/health` must return version 3. The old invite API is retired.
 
