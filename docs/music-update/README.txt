@@ -1,28 +1,20 @@
-This update is already applied in this repository. To apply it to another
-checkout, run python docs/music-update/apply-update.py PATH from this checkout.
+NGP CLIENT R20 — MUSIC UPDATE ARCHIVE
 
-NGP CLIENT R20 / MUSIC UPDATE
+This update is already included in the main client. No separate installation
+is needed for the current release. See ../../README.md for current controls.
 
-44 new songs from musiccc.zip + 100 existing tracks = 144 tracks.
-Four existing titles were skipped to avoid duplicate songs.
+The original update added 44 tracks to the existing 100-track library and
+skipped four duplicate titles. These counts describe that update, not a live
+inventory of every subsequent release.
 
-INSTALL INTO YOUR LOCAL CLIENT COPY
-1. Extract this ZIP.
-2. Run: python apply-update.py "C:\path\to\ngpclientfr"
-   This copies the new player and audio into the existing client, updates the
-   tracklist manifest and refreshes the music script version in both builds.
-   The previous files are backed up in ngp-music-backup.
+For an older authorized local checkout, the included apply-update.py script
+can copy the updated player and audio into the client and refresh both builds'
+tracklist references. Run python docs/music-update/apply-update.py PATH from
+the repository root. The script backs up previous files in ngp-music-backup.
 
-Alternatively, merge music.js and the music folder into the root of your
-existing client. The new player automatically merges the extra playlist with
-both builds' existing inline playlist. Clear the browser cache if necessary.
+Alt+M opens Music from the title or pause menu. Replay, repeat, shuffle,
+favorites and volume are available; imported audio is session-only.
 
-Controls: Alt+M opens music from the menu; the Settings Music button also works.
-Replay restarts the current song immediately. Repeat cycles all / one / off.
-Favorites, volume, repeat and shuffle settings persist in local storage.
-The new player keeps existing menu/fullscreen/controller integration and
-Minecraft music ducking. Imported audio is session-only, as before.
-
-This ZIP is a client update, not the full game engine or a standalone HTML.
-JavaScript syntax was checked; browser
-and in-game playback have not been tested in this environment.
+This archive is an update, not a standalone game or complete engine.
+Only distribute audio you have permission to redistribute. The original
+update's JavaScript syntax was checked; full in-game playback was not tested.
