@@ -176,3 +176,7 @@ Settings → General exports and imports graphics settings (import stages values
 Settings now shows pending changes, offers discard and graphics defaults, and blocks a graphics/relay restart while a world is loaded. Relay addresses are not changed by graphics defaults. Music includes a preview of the upcoming shuffle, multiword search, cancellation feedback while loading, and optional browser media controls. Both engine entry pages use the same updated modules. Existing graphics, worlds and music libraries are preserved.
 
 The standalone CDN's `/admin/` entry opens the client section of the NGP administration hub. It does not access local player worlds or browser storage.
+
+## R20 reliability maintenance
+
+The WASM integrated-server compatibility hook remains active across multiple singleplayer sessions in the same tab, and the JS server download has a timeout. Storage checks abort late database upgrades. Shared Worlds cleans up guest channels even if the integrated worker has stopped, limits WebRTC queued bytes, and refuses direct negotiation unless the host enabled it. Both launcher cache versions were bumped. No saved-world schema, compiled engine, track library or profile namespace changes were made. These are source-level repairs; repeated world saves, cross-browser multiplayer and physical controller behavior still require live gameplay testing.

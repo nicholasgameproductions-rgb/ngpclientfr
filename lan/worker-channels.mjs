@@ -76,7 +76,9 @@ export function attachGuestChannels(worker) {
    if (disposed) return;
    disposed = true;
    worker.removeEventListener('message', receive);
-   for (const channel of guests.keys()) close(channel);
+   for (const channel of guests.keys()) {
+    try { close(channel); } catch { /* Worker may already be terminated. */ }
+   }
   },
  };
 }

@@ -1,5 +1,5 @@
-import {createDirectPeer} from './direct-peer.mjs';
-import { attachGuestChannels } from './worker-channels.mjs';
+import {createDirectPeer} from './direct-peer.mjs?v=2';
+import { attachGuestChannels } from './worker-channels.mjs?v=2';
 
 const PEER_ID_BYTES = 16;
 const MAX_PACKET = 2 * 1024 * 1024;
@@ -36,7 +36,7 @@ export async function connectWorldHost(endpoint, worker, {name, world, visibilit
  function dropGuest(id) {
   const guest = guests.get(id);
   guests.delete(id);
-  guest?.close();
+  try { guest?.close(); } catch {}
   if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify({type:'drop',id}));
  }
  const listing = new URL('/v5/worlds/' + id, endpoint);
@@ -67,9 +67,8 @@ export async function connectWorldHost(endpoint, worker, {name, world, visibilit
    clearTimeout(timer);
    clearTimeout(heartbeat);
    remove();
-   for (const guest of guests.values()) guest.close();
-   channels.dispose();
-   guests.clear();
+   for (const guest of guests.values()) { try { guest.close(); } catch {} }
+   try { channels.dispose(); } finally { guests.clear(); }
    if (!ready) reject(new Error('World relay closed before hosting started'));
   }, {once: true});
   socket.addEventListener('open', () => socket.send(direct ? JSON.stringify({type:'host',token,direct:true}) : token), {once: true});
@@ -90,13 +89,16 @@ export async function connectWorldHost(endpoint, worker, {name, world, visibilit
      if (!ready || typeof message.id !== 'string' || !/^[a-f0-9]{32}$/.test(message.id)) throw new Error('Invalid relay message');
      if (message.type === 'join') {
       const guestName = 'G_' + message.id.slice(0,14);
-      if (guestName.toLowerCase() === name.toLowerCase()) throw new Error('Guest name conflicts with the host');
+      if (guestName.toLowerCase() === name.toLowerCase() || guests.has(message.id)) {
+       dropGuest(message.id);
+       return;
+      }
       let loggedIn = false;
-      let direct, usingDirect = false;
+      let peer, usingDirect = false;
       const channel = channels.open(message.id, packet => {
        if (packet.byteLength > MAX_PACKET) { dropGuest(message.id); return; }
        if (usingDirect) {
-        if (!direct?.send(packet)) dropGuest(message.id);
+        if (!peer?.send(packet)) dropGuest(message.id);
         return;
        }
        if (socket.readyState !== WebSocket.OPEN) return;
@@ -107,10 +109,10 @@ export async function connectWorldHost(endpoint, worker, {name, world, visibilit
        socket.send(tagPacket(message.id, packet));
       });
       guests.set(message.id,{
-       close() { direct?.close(); channel.close(); },
+       close() { try { peer?.close(); } finally { channel.close(); } },
        negotiate(signal) {
-        if (loggedIn || typeof RTCPeerConnection === 'undefined') return;
-        direct ??= createDirectPeer({
+        if (!direct || loggedIn || typeof RTCPeerConnection === 'undefined') return;
+        peer ??= createDirectPeer({
          offer:false,
          signal: signal => {
           if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify({type:'rtc',id:message.id,signal}));
@@ -124,7 +126,7 @@ export async function connectWorldHost(endpoint, worker, {name, world, visibilit
          opened() {},
          failed() { if (usingDirect) dropGuest(message.id); },
         });
-        direct.accept(signal);
+        peer.accept(signal);
        },
        send(data) {
         if (loggedIn) { channel.send(data); return; }

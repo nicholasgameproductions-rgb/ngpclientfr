@@ -78,8 +78,8 @@ export function createDirectPeer({offer, signal, receive, opened, failed}) {
    }).catch(fail);
   },
   send(buffer) {
-   if (ended || channel?.readyState !== 'open' || !buffer.byteLength ||
-       buffer.byteLength > MAX_PACKET || channel.bufferedAmount > MAX_QUEUE) return false;
+   if (ended || channel?.readyState !== 'open' || !(buffer instanceof ArrayBuffer) || !buffer.byteLength ||
+       buffer.byteLength > MAX_PACKET || channel.bufferedAmount + buffer.byteLength + 4 > MAX_QUEUE) return false;
    try {
     const data = new Uint8Array(buffer);
     const first = new Uint8Array(Math.min(FRAME, data.length + 4));

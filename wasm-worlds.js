@@ -9,9 +9,14 @@
       self.onmessage = null;
       try {
         importScripts(patch);
-        const response = await fetch(engine);
-        if (!response.ok) throw Error('Server download failed ' + response.status);
-        const code = self.NGP_PATCH_SKIN_SOURCE(await response.text());
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 45000);
+        let code;
+        try {
+          const response = await fetch(engine, {signal:controller.signal});
+          if (!response.ok) throw Error('Server download failed ' + response.status);
+          code = self.NGP_PATCH_SKIN_SOURCE(await response.text());
+        } finally { clearTimeout(timeout); }
         const url = URL.createObjectURL(new Blob([code], {type:'text/javascript'}));
         try { importScripts(url); } finally { URL.revokeObjectURL(url); }
         self.main(['_worker_process_']);
@@ -30,7 +35,7 @@
           src.startsWith('"use strict"; (function(ctx, globals) {globals.__eaglerXOnMessage') &&
           src.includes('_worker_process_')) {
         parts = ['(' + server.toString() + ')(' + JSON.stringify(engine) + ',' + JSON.stringify(patch) + ')'];
-        window.Blob = NativeBlob;
+        // Keep this hook for subsequent singleplayer workers.
       }
       super(parts, options);
     }

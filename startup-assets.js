@@ -13,16 +13,22 @@ async function checkWorldStorage() {
  const name = 'ngp-storage-check-' + nonce;
  const request = database.open(name, 1);
  await new Promise((resolve, reject) => {
-  const timer = setTimeout(() => reject(Error('Local storage did not respond')), 3500);
+  let expired = false;
+  const timer = setTimeout(() => {
+   expired = true;
+   reject(Error('Local storage did not respond'));
+  }, 3500);
   const finish = error => {
    clearTimeout(timer);
    if (error) reject(error);
    else resolve();
   };
   request.onupgradeneeded = () => {
+   if (expired) { request.transaction.abort(); return; }
    request.result.createObjectStore('check').put(true, 'writable');
   };
   request.onerror = () => finish(request.error || Error('Local storage could not be opened'));
+  request.onblocked = () => { expired = true; finish(Error('Local storage is blocked')); };
   request.onsuccess = () => {
    request.result.close();
    database.deleteDatabase(name);

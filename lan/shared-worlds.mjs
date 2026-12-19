@@ -1,5 +1,5 @@
-import {connectWorldHost} from './host-relay.mjs?v=4';
-import {createDirectPeer} from './direct-peer.mjs';
+import {connectWorldHost} from './host-relay.mjs?v=5';
+import {createDirectPeer} from './direct-peer.mjs?v=2';
 import {createGuestSession} from './guest-session.mjs?v=5';
 
 const root = new URL('../', import.meta.url);
