@@ -3,8 +3,53 @@
 'use strict';
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
 function progress(s){const el=document.getElementById('ngp-progress');if(el)el.textContent=s}
-async function download(path,expectedSize){let error;for(let attempt=0;attempt<2;attempt++){const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),45000);try{const res=await fetch(path,{cache:attempt?'reload':'default',signal:controller.signal});if(!res.ok)throw Error('HTTP '+res.status);const bytes=await res.arrayBuffer();if(!bytes.byteLength)throw Error('Empty response');if(expectedSize!==undefined&&bytes.byteLength!==expectedSize)throw Error('Expected '+expectedSize+' bytes, received '+bytes.byteLength);return bytes}catch(e){error=e;if(!attempt)await pause(500)}finally{clearTimeout(timer)}}throw Error('Asset download failed: '+path+' ('+(error?.name==='AbortError'?'timed out':error?.message||'unknown error')+')')}
-window.NGP_LOAD_ASSETS=async function(paths,sizes=[]){let done=0;progress('Downloading game assets… 0 / '+paths.length);return Promise.all(paths.map(async (path,i)=>{const result=await download(path,sizes[i]);progress('Downloading game assets… '+(++done)+' / '+paths.length);return result}))};
+async function download(path,expectedSize,cancel){
+ let error;
+ for(let attempt=0;attempt<2;attempt++){
+  if(cancel.aborted)throw cancel.reason;
+  const controller=new AbortController();
+  const abort=()=>controller.abort();
+  cancel.addEventListener('abort',abort,{once:true});
+  const timer=setTimeout(abort,45000);
+  try{
+   const res=await fetch(path,{cache:attempt?'reload':'default',signal:controller.signal});
+   if(!res.ok)throw Error('HTTP '+res.status);
+   const bytes=await res.arrayBuffer();
+   if(!bytes.byteLength)throw Error('Empty response');
+   if(expectedSize!==undefined&&bytes.byteLength!==expectedSize)throw Error('Expected '+expectedSize+' bytes, received '+bytes.byteLength);
+   return bytes;
+  }catch(e){
+   if(cancel.aborted)throw cancel.reason;
+   error=e;
+  }finally{
+   clearTimeout(timer);
+   cancel.removeEventListener('abort',abort);
+  }
+  if(!attempt)await pause(500);
+ }
+ throw Error('Asset download failed: '+path+' ('+(error?.name==='AbortError'?'timed out':error?.message||'unknown error')+')');
+}
+window.NGP_LOAD_ASSETS=async function(paths,sizes=[]){
+ const group=new AbortController();
+ let done=0,received=0;
+ const total=sizes.length===paths.length&&sizes.every(Number.isFinite)?sizes.reduce((a,b)=>a+b,0):0;
+ function update(){
+  const amount=total?' · '+(received/1048576).toFixed(1)+' / '+(total/1048576).toFixed(1)+' MiB':'';
+  progress('Downloading game assets… '+done+' / '+paths.length+amount);
+ }
+ update();
+ try{
+  return await Promise.all(paths.map(async (path,i)=>{
+   const result=await download(path,sizes[i],group.signal);
+   if(!group.signal.aborted){received+=result.byteLength;done++;update()}
+   return result;
+  }));
+ }catch(error){
+  // The other chunks cannot start a game on their own.
+  group.abort(error);
+  throw error;
+ }
+};
 async function checkWorldStorage() {
  // Probe a separate database so loading the client cannot change an existing save.
  const database = window.indexedDB;
@@ -54,6 +99,30 @@ window.NGP_CHECK_WORLD_STORAGE = async function() {
   document.body.append(notice);
  }
 };
-window.NGP_STARTUP_FALLBACK=function(frame){const error=frame.querySelector('#ngp-load');if(!error)return;const make=(text,href)=>{const a=document.createElement('a');a.textContent=text;a.href=href;a.style.cssText='color:white;text-decoration:underline;margin:5px';error.append(a)};make('Retry this build',location.href);make('Back to NGP.lol','https://nicholasgp.lol/');const other=location.pathname.includes('/WASM/')?'../../1_1UT13/JS/':'../../1_1UT12/WASM/';const dest=new URL(other,location.href);dest.searchParams.set('build','r20-connect19');if(new URLSearchParams(location.search).get('java')==='0')dest.searchParams.set('java','0');make('Try the '+(location.pathname.includes('/WASM/')?'JavaScript':'WASM GC')+' edition',dest.href)};
+window.NGP_STARTUP_FALLBACK=function(frame){
+ const error=frame.querySelector('#ngp-load');
+ if(!error)return;
+ error.setAttribute('role','alert');
+ const make=(text,href)=>{
+  const a=document.createElement('a');
+  a.textContent=text;a.href=href;
+  a.style.cssText='color:white;text-decoration:underline;margin:5px';
+  error.append(a);
+ };
+ make('Retry this build',location.href);
+ const current=new URL(location.href),wasm=current.pathname.includes('/WASM/');
+ if(current.searchParams.get('java')!=='0'){
+  const plain=new URL(current);
+  plain.searchParams.set('java','0');
+  make('Play without Java bridge',plain.href);
+ }
+ const target=new URL(wasm?'../../1_1UT13/JS/':'../../1_1UT12/WASM/',location.href);
+ target.searchParams.set('build','r20-world-height');
+ if(current.searchParams.get('java')==='0')target.searchParams.set('java','0');
+ const server=window.NGP_JOIN_ADDRESS();
+ if(server)target.searchParams.set('server',server);
+ make('Try the '+(wasm?'JavaScript':'WASM GC')+' edition',target.href);
+ make('Back to launcher','https://nicholasgp.lol/play/');
+};
 window.NGP_JOIN_ADDRESS=function(){const q=new URLSearchParams(location.search).get('server');if(!q)return null;try{const u=new URL(q);if(u.protocol!=='wss:'||u.username||u.password||u.hash||u.search)return null;return u.href}catch(_){return null}};
 })();

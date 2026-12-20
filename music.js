@@ -261,11 +261,12 @@ function select(i, continuePlayback=false){
  index=(i+tracks.length)%tracks.length;
  bag=bag.filter(n=>n!==index);
  const track=tracks[index];
- if(loaded!==track.id){
+ if(loaded!==track.id||audio.error){
   ++attempt;
   cancelAnimationFrame(fade);
   // Changing src pauses the audio. Don't let Minecraft's soundtrack sneak back in between songs.
   pending=continuePlayback;
+  if(continuePlayback)mix(true);
   audio.pause();
   if(!pending)mix(false);
   audio.src=track.src;
@@ -296,7 +297,7 @@ function step(delta=1,auto=false){
  if(resume)play();
 }
 function mount(){
- audio=new Audio();audio.preload='metadata';audio.volume=volume;audio.addEventListener('ended',()=>{if(enabled)step(1,true);else mix(false)});audio.addEventListener('pause',()=>{if(audio.paused&&!pending&&!(enabled&&audio.ended))mix(false);update()});audio.addEventListener('playing',update);audio.addEventListener('timeupdate',progress);audio.addEventListener('durationchange',progress);audio.addEventListener('error',()=>{if(!loaded)return;++attempt;pending=false;mix(false);notice='Track unavailable. Try another song.';update()});
+ audio=new Audio();audio.preload='metadata';audio.volume=volume;audio.addEventListener('ended',()=>{if(enabled)step(1,true);else mix(false)});audio.addEventListener('pause',()=>{if(audio.paused&&!pending&&!(enabled&&audio.ended))mix(false);update()});audio.addEventListener('playing',update);audio.addEventListener('timeupdate',progress);audio.addEventListener('durationchange',progress);audio.addEventListener('error',()=>{if(!loaded||!audio.error)return;++attempt;pending=false;mix(false);notice='Track unavailable. Try another song.';update()});
  const host=document.createElement('div');host.id='ngp-music-controls';(window.NGP_MENU_DOCK?.()||document.body).append(host);const root=host.attachShadow({mode:'open'});
  root.innerHTML=`<style>
  :host {

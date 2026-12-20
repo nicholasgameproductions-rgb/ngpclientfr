@@ -4,15 +4,20 @@
  if(window.parent===window)return;
  const params=new URLSearchParams(location.search);
  if(params.get('embed')!=='1')return;
- const parentOrigin='https://ngp-hub.nicholasgameproductions.workers.dev';
+ const parents=['https://nicholasgp.lol','https://ngp-lol.nicholasgameproductions.workers.dev'];
+ let parentOrigin=parents[0];
+ if(document.referrer){
+  try{parentOrigin=new URL(document.referrer).origin}catch{return}
+  if(!parents.includes(parentOrigin))return;
+ }
  const token=params.get('hubSession');
  if(!token||!/^[a-zA-Z0-9-]{8,80}$/.test(token))return;
- if(document.referrer){try{if(new URL(document.referrer).origin!==parentOrigin)return}catch{return}}
  function send(state,detail){window.parent.postMessage({type:'ngp-client-status',token,state,detail:String(detail||'').slice(0,200)},parentOrigin)}
- let timer=0,last='',done=false;
+ let timer=0,last='',done=false,started=Date.now();
  function check(){
   if(done)return;
-  const frame=document.getElementById('game_frame');if(!frame)return;
+  if(Date.now()-started>180000){done=true;send('timeout','Still waiting for the game canvas');return}
+  const frame=document.getElementById('game_frame');if(!frame){timer=setTimeout(check,500);return}
   const loader=document.getElementById('ngp-load'),progress=document.getElementById('ngp-progress');
   if(loader&&/^\s*Unable to start:/i.test(loader.textContent)){done=true;send('error',loader.textContent);return}
   const canvas=frame.querySelector('canvas');

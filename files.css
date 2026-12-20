@@ -10,3 +10,8 @@
 .server-row { border-radius: 4px; background: transparent; }
 @media (max-width: 620px) { .feature-grid article { grid-template-columns: 1fr; gap: 4px; } }
 @media (prefers-reduced-motion: reduce) { .builds a { transition: none; } }
+
+#compatibility{font-size:14px;color:#c9d6e2}
+.builds a.recommended{border-color:#7ba4c4}
+a:focus-visible{outline:2px solid #afd9fa;outline-offset:4px}
+@media(max-width:620px){.builds a.recommended{order:-1}}
