@@ -100,6 +100,41 @@
     return null;
   }
 
+  // R20's block model uses moss_block, but its atlas also requests moss_carpet.
+  // Resolve that name from the loaded pack without downloading a second texture.
+  function addMossAlias(assets) {
+    if (!assets?.getEPKFileCount || assets.getEPKFileCount() !== 2) return;
+    const read = assets.getEPKFileData;
+    let pack = read(0);
+    assets.getEPKFileData = index => {
+      if (index !== 0) return read(index);
+      const original = pack;
+      pack = null;
+      return original;
+    };
+    const bytes = pack?.data;
+    if (!(bytes instanceof Uint8Array) || bytes.length !== 31644749) return;
+    const decoder = new TextDecoder();
+    const source = 'assets/minecraft/textures/block/moss_block.png';
+    const offset = 19847591;
+    if (decoder.decode(bytes.subarray(offset,offset+source.length)) !== source) return;
+    const start = offset + source.length;
+    const end = start + 4 + new DataView(bytes.buffer,bytes.byteOffset).getUint32(start) + 1;
+    if (end - start > 8192 || end > bytes.length || bytes[end-1] !== 62) return;
+    const name = new TextEncoder().encode(source.replace('moss_block','moss_carpet'));
+    const data = Uint8Array.of(...bytes.subarray(0,159),name.length,...name,
+      ...bytes.subarray(start,end),...bytes.subarray(-12));
+    new DataView(data.buffer).setUint32(118,2); // header and one file
+    const files = [pack,read(1),{name:'ngp-alias.epk',path:pack.path,data}];
+    pack = null;
+    assets.getEPKFileCount = () => files.length;
+    assets.getEPKFileData = index => {
+      const file = files[index];
+      files[index] = null;
+      return file;
+    };
+  }
+
   const compile = WebAssembly.compileStreaming;
   const instantiate = WebAssembly.instantiate;
   WebAssembly.compileStreaming = async function(source, ...options) {
@@ -118,6 +153,7 @@
     WebAssembly.instantiate = function(target, imports, ...args) {
       if (target !== module) return instantiate.call(this, target, imports, ...args);
       WebAssembly.instantiate = instantiate;
+      addMossAlias(imports.platformAssets);
       const input = imports.platformInput;
       const grab = input.mouseSetGrabbed;
       input.mouseSetGrabbed = state => {
