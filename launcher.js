@@ -16,4 +16,17 @@
   addEventListener('online', showSupport);
   addEventListener('offline', showSupport);
   showSupport();
+  const join = document.getElementById('joinSmp');
+  join.parentElement.hidden = false;
+  function updateJoin() {
+    for (const link of document.querySelectorAll('a[href*="/1_1UT"]')) {
+      const destination = new URL(link.href);
+      if (join.checked) destination.searchParams.set('server', 'wss://nicholasgp.eagler.host');
+      else destination.searchParams.delete('server');
+      link.href = destination.href;
+    }
+  }
+  join.addEventListener('change', updateJoin);
+  addEventListener('pageshow', updateJoin);
+  updateJoin();
 })();

@@ -3,7 +3,28 @@
 'use strict';
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
 function progress(s){const el=document.getElementById('ngp-progress');if(el)el.textContent=s}
-async function download(path,expectedSize,cancel){
+// Each game chunk has a known size. Fill its final buffer as bytes arrive.
+async function readChunk(res,size,onBytes){
+ if(!res.body?.getReader||!Number.isSafeInteger(size)||size<1||size>16*1024*1024)return res.arrayBuffer();
+ const bytes=new Uint8Array(size),reader=res.body.getReader();
+ let offset=0;
+ try{
+  for(;;){
+   const {done,value}=await reader.read();
+   if(done)break;
+   if(offset+value.length>size){
+    await reader.cancel();
+    throw Error('Asset is larger than expected');
+   }
+   bytes.set(value,offset);
+   offset+=value.length;
+   onBytes(offset);
+  }
+ }finally{reader.releaseLock()}
+ if(offset!==size)throw Error('Expected '+size+' bytes, received '+offset);
+ return bytes.buffer;
+}
+async function download(path,expectedSize,cancel,onBytes){
  let error;
  for(let attempt=0;attempt<2;attempt++){
   if(cancel.aborted)throw cancel.reason;
@@ -14,12 +35,13 @@ async function download(path,expectedSize,cancel){
   try{
    const res=await fetch(path,{cache:attempt?'reload':'default',signal:controller.signal});
    if(!res.ok)throw Error('HTTP '+res.status);
-   const bytes=await res.arrayBuffer();
+   const bytes=await readChunk(res,expectedSize,onBytes);
    if(!bytes.byteLength)throw Error('Empty response');
    if(expectedSize!==undefined&&bytes.byteLength!==expectedSize)throw Error('Expected '+expectedSize+' bytes, received '+bytes.byteLength);
    return bytes;
   }catch(e){
    if(cancel.aborted)throw cancel.reason;
+   onBytes(0);
    error=e;
   }finally{
    clearTimeout(timer);
@@ -31,17 +53,25 @@ async function download(path,expectedSize,cancel){
 }
 window.NGP_LOAD_ASSETS=async function(paths,sizes=[]){
  const group=new AbortController();
- let done=0,received=0;
+ let done=0,received=0,lastPaint=0;
+ const loaded=paths.map(()=>0);
+ function report(index,bytes){
+  if(group.signal.aborted)return;
+  received+=bytes-loaded[index];
+  loaded[index]=bytes;
+  if(!bytes||Date.now()-lastPaint>=100)update();
+ }
  const total=sizes.length===paths.length&&sizes.every(Number.isFinite)?sizes.reduce((a,b)=>a+b,0):0;
  function update(){
+  lastPaint=Date.now();
   const amount=total?' · '+(received/1048576).toFixed(1)+' / '+(total/1048576).toFixed(1)+' MiB':'';
   progress('Downloading game assets… '+done+' / '+paths.length+amount);
  }
  update();
  try{
   return await Promise.all(paths.map(async (path,i)=>{
-   const result=await download(path,sizes[i],group.signal);
-   if(!group.signal.aborted){received+=result.byteLength;done++;update()}
+   const result=await download(path,sizes[i],group.signal,n=>report(i,n));
+   if(!group.signal.aborted){report(i,result.byteLength);done++;update()}
    return result;
   }));
  }catch(error){

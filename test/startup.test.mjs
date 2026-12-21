@@ -48,3 +48,18 @@ test('alternate engine keeps the server address and Java bridge preference',()=>
  assert.equal(other.searchParams.get('server'),'wss://play.nicholasgp.lol/');
  assert.equal(other.searchParams.get('build'),'r20-world-height');
 });
+
+test('asset progress advances while a single file is still downloading',async()=>{
+ let controller;
+ const stream=new ReadableStream({start(c){controller=c}});
+ const {window,progress}=setup(async()=>new Response(stream));
+ const loading=window.NGP_LOAD_ASSETS(['x'],[1048576]);
+ await new Promise(resolve=>setTimeout(resolve,130));
+ controller.enqueue(new Uint8Array(524288));
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.match(progress.textContent,/0 \/ 1 · 0.5 \/ 1.0 MiB/);
+ controller.enqueue(new Uint8Array(524288));controller.close();
+ const [chunk]=await loading;
+ assert.equal(chunk.byteLength,1048576);
+ assert.match(progress.textContent,/1 \/ 1 · 1.0 \/ 1.0 MiB/);
+});
