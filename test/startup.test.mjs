@@ -4,12 +4,12 @@ import {readFileSync} from 'node:fs';
 import {runInNewContext,Script} from 'node:vm';
 
 const script = readFileSync(new URL('../startup-assets.js',import.meta.url),'utf8');
-function setup(fetch){
+function setup(fetch,base='https://nicholasgp.lol/client/files/1_1UT12/WASM/?java=0&server=wss%3A%2F%2Fplay.nicholasgp.lol'){
  const window = {};
  const progress = {};
  const links = [];
  const document = {getElementById:()=>progress,createElement:()=>({style:{}})};
- const location = new URL('https://nicholasgp.lol/client/files/1_1UT12/WASM/?java=0&server=wss%3A%2F%2Fplay.nicholasgp.lol');
+ const location = new URL(base);
  runInNewContext(script,{window,document,location,URL,URLSearchParams,fetch,AbortController,setTimeout,clearTimeout});
  const frame={querySelector:()=>({setAttribute(){},append(a){links.push(new URL(a.href))}})};
  return {window,progress,links,frame};
@@ -62,4 +62,15 @@ test('asset progress advances while a single file is still downloading',async()=
  const [chunk]=await loading;
  assert.equal(chunk.byteLength,1048576);
  assert.match(progress.textContent,/1 \/ 1 · 1.0 \/ 1.0 MiB/);
+});
+
+test('recovery stays on the launcher that owns the save data',()=>{
+ for(const [start,expected] of [
+  ['https://example.com/ngpclientfr/files/1_1UT13/JS/','https://example.com/ngpclientfr/'],
+  ['https://nicholasgp.lol/client/files/1_1UT12/WASM/','https://nicholasgp.lol/play/']
+ ]){
+  const {window,frame,links}=setup(undefined,start);
+  window.NGP_STARTUP_FALLBACK(frame);
+  assert.equal(links.at(-1).href,expected);
+ }
 });

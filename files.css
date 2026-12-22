@@ -18,3 +18,13 @@ a:focus-visible{outline:2px solid #afd9fa;outline-offset:4px}
 
 .quick-join:not([hidden]){display:flex;align-items:center;gap:9px;cursor:pointer;margin:16px 0;color:#d7e2eb;font-size:15px;min-height:36px}
 .quick-join input{width:18px;height:18px;accent-color:#8fc5ea}
+
+.save-check{font:14px/1.5 system-ui,sans-serif;margin:14px 0;border:1px solid var(--line,#353b42);padding:12px 14px;border-radius:6px;overflow-wrap:anywhere}
+.save-check summary{cursor:pointer;font-weight:600}
+.save-check p{color:var(--muted,#bdc6cf);margin:9px 0}
+.save-check #storageResult{color:inherit}
+.save-check button{cursor:pointer;border:1px solid var(--line,#424b56);border-radius:5px;padding:7px 11px;font:inherit;background:var(--panel,#222930);color:inherit;margin:3px 5px 3px 0}
+.save-check button:hover,.save-check button:focus-visible{border-color:var(--accent,#95c8e8)}
+.save-check button:disabled{opacity:.6;cursor:wait}
+.save-check [hidden],.save-check[hidden]{display:none}
+.save-check[data-state="error"] #storageResult{color:#ffbbae}

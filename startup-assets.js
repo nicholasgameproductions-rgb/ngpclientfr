@@ -112,6 +112,59 @@ async function checkWorldStorage() {
  });
 }
 
+function setupStorageCheck(panel){
+ const output=document.getElementById('storageResult'),again=document.getElementById('checkAgain');
+ const keep=document.getElementById('keepStorage'),help=document.getElementById('storageHelp');
+ const storage=navigator.storage;
+ let checked=false;
+ function busy(value){again.disabled=keep.disabled=value}
+ async function check(){
+  if(again.disabled)return;
+  checked=true;busy(true);
+  keep.hidden=help.hidden=true;panel.dataset.state='checking';
+  output.textContent='Checking local world storage…';
+  try{
+   await checkWorldStorage();
+   const notes=['Test write succeeded.'];
+   panel.dataset.state='ready';
+   try{
+    const {quota,usage}=await storage.estimate();
+    if(Number.isFinite(quota)&&Number.isFinite(usage)){
+     const free=Math.max(0,quota-usage)/1048576;
+     notes.push('About '+(free>=1024?(free/1024).toFixed(1)+' GB':Math.floor(free)+' MB')+' available to this site.');
+    }
+   }catch{}
+   try{
+    const persistent=await storage.persisted();
+    keep.hidden=persistent||typeof storage.persist!=='function';
+    help.hidden=false;
+    notes.push(persistent?'Persistent storage is on.':'Storage is temporary.');
+   }catch{}
+   output.textContent=notes.join(' ');
+  }catch{
+   panel.dataset.state='error';
+   output.textContent='Test write failed. World changes may be lost. Allow site storage or try a regular browsing window, then check again.';
+  }finally{busy(false)}
+ }
+ keep.onclick=async()=>{
+  if(keep.disabled)return;
+  busy(true);
+  try{
+   if(await storage.persist()){
+    keep.hidden=true;
+    output.textContent='Persistent storage is on for this site.';
+   }else output.textContent='Your browser kept the current setting. Export important worlds before clearing site data.';
+  }catch{output.textContent='Your browser could not change this setting. Your existing saves are unchanged.'}
+  finally{busy(false)}
+ };
+ again.onclick=check;
+ panel.ontoggle=()=>{if(panel.open&&!checked)check()};
+ panel.hidden=false;
+ if(panel.open)check();
+}
+const storagePanel=document.getElementById('saveCheck');
+if(storagePanel?.tagName==='DETAILS')setupStorageCheck(storagePanel);
+
 window.NGP_CHECK_WORLD_STORAGE = async function() {
  try {
   await checkWorldStorage();
@@ -152,7 +205,8 @@ window.NGP_STARTUP_FALLBACK=function(frame){
  const server=window.NGP_JOIN_ADDRESS();
  if(server)target.searchParams.set('server',server);
  make('Try the '+(wasm?'JavaScript':'WASM GC')+' edition',target.href);
- make('Back to launcher','https://nicholasgp.lol/play/');
+ const launcher=current.pathname.startsWith('/client/files/')?new URL('/play/',current):new URL('../../../',current);
+ make('Back to launcher',launcher.href);
 };
 window.NGP_JOIN_ADDRESS=function(){const q=new URLSearchParams(location.search).get('server');if(!q)return null;try{const u=new URL(q);if(u.protocol!=='wss:'||u.username||u.password||u.hash||u.search)return null;return u.href}catch(_){return null}};
 })();
