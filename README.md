@@ -4,6 +4,16 @@ NGP's custom browser client for Eaglercraft 1.12.2, maintained by **nicholasgp**
 
 [Play on NGP.lol](https://nicholasgp.lol/client/) · [WASM](https://nicholasgp.lol/client/wasm/) · [JS](https://nicholasgp.lol/client/js/)
 
+## First launch
+
+1. Open the [launcher](https://nicholasgp.lol/play/) and choose the recommended build. If WASM stalls or your browser lacks WASM GC, try JavaScript.
+2. For multiplayer, check **Join NicholasSMP on launch** or enter `nicholasgp.eagler.host` manually. **Launch again** reuses your last build and respects the current checkbox.
+3. For singleplayer, open **Check world storage** before starting a long session. Export important worlds even if persistent storage is enabled.
+
+Worlds belong to the browser and site where you created them. If a world is missing, try the [original GitHub Pages launcher](https://nicholasgameproductions-rgb.github.io/ngpclientfr/) in the same browser profile.
+
+[Presence and shared worlds](presence/README.md) · [Java setup](java-setup.html) · [Music update archive](docs/music-update/README.txt)
+
 ## What’s included
 
 - WebAssembly GC and JavaScript editions.

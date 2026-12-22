@@ -7,6 +7,14 @@ The original update added 44 tracks to the existing 100-track library and
 skipped four duplicate titles. These counts describe that update, not a live
 inventory of every subsequent release.
 
+Current player checks
+
+Open Music from the title screen, select a track and test Replay. Pause,
+resume and skip a song in both JS and WASM. Check that the game soundtrack
+stays quiet while the client player is active.
+
+Archived update procedure
+
 For an older authorized local checkout, the included apply-update.py script
 can copy the updated player and audio into the client and refresh both builds'
 tracklist references. Run python docs/music-update/apply-update.py PATH from

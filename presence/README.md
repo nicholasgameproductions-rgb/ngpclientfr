@@ -2,6 +2,14 @@
 
 Companion Cloudflare Worker for the [NGP Client](../README.md). The v3 presence directory and v5 shared-world relay are separate from the NGP Connect chat app.
 
+## Where to start
+
+| Symptom | First check |
+| --- | --- |
+| A player is missing from the directory | Check the in-game profile name and whether **Go invisible** is enabled. |
+| The directory is unavailable | Check the deployed Worker’s `/health` response and the [presence handler](worker.js). |
+| A world appears but joining fails | Check the [world relay](world-relay.mjs) separately. A healthy directory alone cannot confirm a playable connection. |
+
 ## Presence directory (v3)
 
 Deploy to the existing `ngp-presence-v2` Worker using `npx wrangler deploy` from this directory. The existing PRESENCE Durable Object class and v1 SQLite migration remain unchanged. No new binding or service is required. `/health` must return version 3. The old invite API is retired.
